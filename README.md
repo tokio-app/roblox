@@ -27,6 +27,7 @@ The tests cover the kit's pure modules in `kit/server/core/`: the protocol, the 
 
 1. Install Rojo's Studio plugin once: `.tools\rojo.exe plugin install`, or put `Rojo.rbxm` from the same release in Studio's Plugins folder.
 2. Open a new Baseplate (or the game's place) in Studio, then run `.tools\rojo.exe serve places\runner\default.project.json` and press **Connect** in the Rojo plugin. Scripts sync live from here; the map and anything else is built in Studio.
+   - If it says it can't start on 34872 (`os error 10013`), Windows has reserved that port (Hyper-V and WSL take blocks of ports; `netsh interface ipv4 show excludedportrange protocol=tcp` lists them). Add `--port 34100`, or any port outside those blocks, and type the same port in the plugin before **Connect**.
 3. **Game Settings → Security → Enable Studio Access to API Services**, so MemoryStore works in Studio (its data is separate from live servers').
 4. Press **Play**. Without a `Workspace.Track`, the runner builds a placeholder track.
 
