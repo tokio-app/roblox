@@ -44,18 +44,18 @@ A message is one JSON object, the MessagingService `Data` string, at most **1024
 Sent on a pause and on a profile switch. For that player the kit:
 
 1. Keeps `stopGen`, the largest `gen` of any stop it saw.
-2. Drops every queued run whose `gen` is below `stopGen`.
-3. Stops a playing run with an older `gen` at its next gap (between two spawned models), never inside a step.
+2. Drops every queued run whose `gen` is below `stopGen`, tests included.
+3. Stops a playing run with an older `gen` at its next gap (between two spawned models or two steps), never inside a step.
 
-Runs that arrive later with a `gen` below `stopGen` are dropped too, so delivery order doesn't matter. Runs Tokio sends after a Resume carry the pause's `gen` and play.
+Runs that arrive later with a `gen` below `stopGen` are dropped too, so delivery order doesn't matter. Tokio sends every message, tests included, with its current `gen`, so runs sent after a Resume carry the pause's `gen` and play.
 
 ### Steps
 
-Text fields hold text Tokio already filled (viewer names, gift names, chat). Tokio cuts each to its cap at a character boundary; the kit cuts again to the same caps and filters every text with `TextService` before showing it, as coming from the target player. A text the filter fails on is shown as nothing.
+Text fields hold text Tokio already filled (viewer names, gift names, chat). They're required strings, `""` for none; a missing one is `bad_value`. Tokio cuts each to its cap at a code point boundary; the kit cuts again to the same caps and filters every text with `TextService` before showing it, as coming from the target player. A text the filter fails on is shown as nothing.
 
 | `type` | Fields | What happens to the target player |
 |---|---|---|
-| `spawn` | `model` (name in the place's `Spawns`), `amount` 1–100, `name` (≤ 60 bytes, may be `""`) | `amount` copies of the model, 250 ms apart, near the player (ahead of a runner when the place says so), each named `name` |
+| `spawn` | `model` (name in the place's `Spawns`), `amount` 1–100, `name` (≤ 60 bytes, may be `""`) | `amount` copies of the model, 250 ms apart, near the player (ahead of a runner when the place says so), each named `name`; each is removed after 60 s |
 | `give` | `tool` (name in the place's `Tools`), `amount` 1–10 | copies of the tool in the backpack |
 | `explosion` | `kill` (boolean) | an explosion at the character; it knocks back, and kills only with `kill` |
 | `launch` | `height` 5–200 (studs) | an upward push that reaches about `height`; the kit doesn't wait for the flight |
@@ -78,7 +78,7 @@ Sorted map `tokio`, key `<userId>`, a JSON value:
 ```
 
 - `place`: the `PlaceId` the player is in. Tokio maps it to one of its games.
-- `results`: the last 10 failed runs and test runs, oldest first, one entry per step of the run. Runs that went fine aren't listed, except tests.
+- `results`: the last 10 failed runs and test runs, oldest first, one entry per step that played. Runs that went fine aren't listed, except tests; a run stopped midway lists only the steps that played. A run that fails as a whole (a bad `id` or `action`, no steps or more than 20) is dropped with a warning in the game's log and never listed: Tokio checks runs before it sends them.
 - Written when the player joins, every 10 s, and right after a test run or a failed run finishes. Expiry 30 s. Removed when the player leaves.
 - Its times are never compared with Tokio's clock: an item that exists means the player is in a game.
 
@@ -113,6 +113,7 @@ Sorted map `tokio-pair`, key `<code>`, expiry 600 s:
 { "v": 1, "userId": 123456789, "name": "Ana" }
 ```
 
+- `name` is the player's username (`Player.Name`), so Tokio can show who it's paired with.
 - The code is 6 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (no 0, O, 1 or I).
 - **Pair with Tokio** makes a new code each time and removes that player's previous one.
 - The panel shows only the code and where to type it, never a link.
