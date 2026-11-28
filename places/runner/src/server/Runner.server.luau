@@ -9,6 +9,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Tokio = require(ServerScriptService:WaitForChild("Tokio")) :: any
@@ -132,8 +133,9 @@ local function die(player: Player, after: number?)
 end
 
 -- Wins: the leaderboard's "Wins", kept per player in a DataStore. They load once on join, and
--- nothing is saved until they have, so a failed load never overwrites what's stored.
-local store = DataStoreService:GetDataStore("RunnerWins")
+-- nothing is saved until they have, so a failed load never overwrites what's stored. Studio's
+-- playtests reach the live game's DataStores, so they keep their own count apart.
+local store = DataStoreService:GetDataStore(if RunService:IsStudio() then "RunnerWinsStudio" else "RunnerWins")
 
 local function winsOf(player: Player): IntValue?
 	local stats = player:FindFirstChild("leaderstats")
