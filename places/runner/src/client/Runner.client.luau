@@ -178,7 +178,13 @@ local function enter(n: number)
 	end
 	local air = Lighting:FindFirstChildOfClass("Atmosphere")
 	if air then
-		TweenService:Create(air, ease, { Color = rgb(level.air.color), Decay = rgb(level.air.decay), Density = level.air.density }):Play()
+		TweenService:Create(air, ease, {
+			Color = rgb(level.air.color),
+			Decay = rgb(level.air.decay),
+			Density = level.air.density,
+			Haze = level.air.haze,
+			Glare = level.air.glare,
+		}):Play()
 	end
 	TweenService:Create(tint, ease, { TintColor = rgb(level.air.tint) }):Play()
 end

@@ -33,7 +33,7 @@ The tests cover the kit's pure modules in `kit/server/core/`: the protocol, the 
 
 ### The runner's map
 
-The map is code: each level's layout is data in `places/runner/src/shared/Levels/` (its pieces of track, its obstacles, its air), and its look is in `places/runner/src/server/Map/Levels/` (terrain and props). `Course.luau` lays the levels end to end along -Z, `Map/` builds them and `Hazards.luau` runs the moving parts in a game.
+The map is code: each level's layout is data in `places/runner/src/shared/Levels/` (its pieces of track, its obstacles, its air), and its look is in `places/runner/src/server/Map/Levels/` (terrain and props). `Course.luau` lays the levels end to end along -Z, `Map/` builds them and `Hazards.luau` runs the moving parts in a game. Obstacles share one mark: Neon yellow edges on what you jump, a yellow disc under what you dodge, a yellow stripe at each jump's lip.
 
 To build it in edit mode, look around and save it with the place, run this in Studio's command bar (with Rojo connected):
 
@@ -41,7 +41,7 @@ To build it in edit mode, look around and save it with the place, run this in St
 require(game.ServerScriptService.Runner.Map).build()
 ```
 
-It replaces `Workspace.Track`, all the terrain, the Baseplate template's Baseplate and SpawnLocation, and Lighting's Atmosphere. A saved map wins over the code's: delete `Workspace.Track` to go back to building it at start.
+It replaces `Workspace.Track`, all the terrain, the Baseplate template's Baseplate and SpawnLocation, Lighting's Atmosphere and the terrain's Clouds. A saved map wins over the code's: delete `Workspace.Track` to go back to building it at start.
 
 ### The dev panel
 

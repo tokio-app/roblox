@@ -6,7 +6,7 @@
 --   require(game.ServerScriptService.Runner.Map).build()
 --
 -- It replaces `Workspace.Track`, all the terrain, the Baseplate template's Baseplate and
--- SpawnLocation, and Lighting's Atmosphere. A map keeps the names the runner needs:
+-- SpawnLocation, Lighting's Atmosphere and the terrain's Clouds. A map keeps the names the runner needs:
 -- `Track.Start` (a SpawnLocation), `Track.Checkpoints` (parts named 1, 2, 3...) and `Track.Finish`.
 
 local Lighting = game:GetService("Lighting")
@@ -46,8 +46,8 @@ local function lighting()
 	a.Offset = 0.2
 	a.Color = Color3.fromRGB(table.unpack(air.color))
 	a.Decay = Color3.fromRGB(table.unpack(air.decay))
-	a.Glare = 0.25
-	a.Haze = 1.4
+	a.Glare = air.glare
+	a.Haze = air.haze
 	a.Parent = Lighting
 	if not Lighting:FindFirstChildOfClass("Sky") then
 		local sky = Instance.new("Sky") -- Roblox's own default sky
@@ -55,6 +55,10 @@ local function lighting()
 		sky.Parent = Lighting
 	end
 	local t = workspace.Terrain
+	local clouds = t:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+	clouds.Cover = 0.55
+	clouds.Density = 0.6
+	clouds.Parent = t
 	local M = Enum.Material
 	for material, rgb in {
 		[M.Grass] = { 104, 160, 76 },
@@ -184,18 +188,37 @@ function Map.build(): Model
 			end
 		end
 	end
+	-- After every level's terrain: nothing may rise over the running surface, grass blades
+	-- included. A floor's slab is thicker than this, so no hole shows under it; a gap keeps
+	-- what's under it (the meadow's creeks).
 	for _, s in course.spans do
-		Build.carve(s, 0.5)
+		Build.carve(s, if s.piece.kind == "gap" then 0.5 else 7)
 	end
 
+	local gapAt: { [number]: boolean } = {}
+	for _, s in course.spans do
+		if s.piece.kind == "gap" then
+			gapAt[s.d0], gapAt[s.d1] = true, true
+		end
+	end
 	for _, s in course.solids do
 		local look = looks[s.level].floor
 		if s.piece.width then
 			look = { material = Enum.Material.WoodPlanks, color = Color3.fromRGB(150, 108, 70) }
 		end
 		Build.solid(s, look, floors)
+		-- A stripe at each lip of a jump.
+		if s.kind == "floor" then
+			if gapAt[s.d1] then
+				Build.lip(s.x0, s.x1, s.y1, s.d1 - 0.7, floors)
+			end
+			if gapAt[s.d0] then
+				Build.lip(s.x0, s.x1, s.y0, s.d0 + 0.7, floors)
+			end
+		end
 	end
 	for _, t in course.things do
+		t.tilt = math.atan((Course.surface(course, t.d + 1) - Course.surface(course, t.d - 1)) / 2)
 		Build.thing(t, things)
 	end
 

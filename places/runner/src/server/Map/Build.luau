@@ -9,7 +9,7 @@ local Course = require(ReplicatedStorage:WaitForChild("Runner"):WaitForChild("Co
 
 local Build = {}
 
-export type Look = { material: Enum.Material, color: Color3 }
+export type Look = { material: Enum.Material, color: Color3, line: Color3?, edge: { material: Enum.Material, color: Color3 }? }
 
 local terrain = workspace.Terrain
 
@@ -75,15 +75,38 @@ function Build.banks(span: any, height: number, width: number, depth: number, ma
 	end
 end
 
--- Clears terrain off the track: over it, and `below` studs under its line.
+-- Clears terrain off the track: over it, and `below` studs under its line, a voxel past its
+-- edges (terrain smooths a partly cleared voxel up into a lip).
 function Build.carve(span: any, below: number)
-	Build.fill(span.d0, span.y0, span.d1, span.y1, -Course.HALF - 0.5, Course.HALF + 0.5, -below, 40, Enum.Material.Air)
+	Build.fill(span.d0, span.y0, span.d1, span.y1, -Course.HALF - 2, Course.HALF + 2, -below, 200, Enum.Material.Air)
 end
 
--- The ground's height at (x, d): terrain and the map's parts, from high above. Nil over nothing.
-function Build.groundY(x: number, d: number, top: number?): number?
-	local hit = workspace:Raycast(Vector3.new(x, top or 400, -d), Vector3.new(0, -800, 0))
-	return if hit then hit.Position.Y else nil
+-- A mound of `r` on ground at `y`: only its top rises, so it sits on the land.
+function Build.mound(x: number, y: number, d: number, r: number, material: Enum.Material)
+	terrain:FillBall(Vector3.new(x, y - r * 0.62, -d), r, material)
+end
+
+-- A mountain on ground at `y`: a wide foot, a narrower shoulder and a peak of `cap`.
+function Build.mountain(x: number, y: number, d: number, r: number, body: Enum.Material, cap: Enum.Material)
+	terrain:FillBall(Vector3.new(x, y - r * 0.35, -d), r, body)
+	terrain:FillBall(Vector3.new(x + r * 0.08, y + r * 0.42, -d), r * 0.6, body)
+	terrain:FillBall(Vector3.new(x + r * 0.12, y + r * 0.88, -d), r * 0.3, cap)
+end
+
+-- The terrain's height at (x, d), read from its voxels: a raycast misses terrain written in the
+-- same frame. Nil over nothing or water. Terrain draws its surface about 2 studs over a
+-- voxel's filled share, so every fill's `top` lands that much higher on screen.
+function Build.groundY(x: number, d: number): number?
+	local region = Region3.new(Vector3.new(x, -400, -d), Vector3.new(x, 400, -d)):ExpandToGrid(4)
+	local materials, occupancy = terrain:ReadVoxels(region, 4)
+	local bottom = region.CFrame.Position.Y - region.Size.Y / 2
+	for i = occupancy.Size.Y, 1, -1 do
+		local o, m = occupancy[1][i][1], materials[1][i][1]
+		if o > 0 and m ~= Enum.Material.Air then
+			return if m == Enum.Material.Water then nil else bottom + (i - 1 + o) * 4 + 2
+		end
+	end
+	return nil
 end
 
 -- Each lane center inside an X range.
@@ -102,9 +125,29 @@ local function ice(p: BasePart)
 	p.CustomPhysicalProperties = PhysicalProperties.new(0.9, 0.02, 0, 100, 1)
 end
 
--- A solid of the course: floor slabs, crumbling tiles and moving platforms.
+-- Every obstacle's mark, the same in every level: Neon edges on what you jump, a disc under
+-- what you dodge.
+Build.HAZARD = Color3.fromRGB(255, 196, 28)
+local HAZARD = Build.HAZARD
+local NEON = Enum.Material.Neon
+
+-- A strip along a floor solid, `x` across it and `lift` over its top.
+local function strip(s: any, x: number, width: number, lift: number, color: Color3, material: Enum.Material, parent: Instance, name: string)
+	local cf, len = Build.along(x, s.d0, s.y0, s.d1, s.y1)
+	Build.decor({
+		Name = name,
+		Size = Vector3.new(width, 0.1, len),
+		CFrame = cf * CFrame.new(0, lift, 0),
+		Material = material,
+		Color = color,
+		Parent = parent,
+	})
+end
+
+-- A solid of the course: floor slabs, crumbling tiles and moving platforms. A floor's look
+-- may give `line` (the marks between lanes) and `edge` (a curb along the track's sides).
 function Build.solid(s: any, look: Look, parent: Instance): Part
-	local thick = if s.kind == "tile" then 1.5 else 3
+	local thick = if s.kind == "tile" then 1.5 elseif s.kind == "floor" then 6 else 3
 	local cf, len = Build.along((s.x0 + s.x1) / 2, s.d0, s.y0, s.d1, s.y1)
 	local p = Build.part({
 		Name = if s.kind == "floor" then "Floor" elseif s.kind == "tile" then "Tile" else "Platform",
@@ -115,18 +158,51 @@ function Build.solid(s: any, look: Look, parent: Instance): Part
 		Parent = parent,
 	})
 	local piece = s.piece
+	local line = look.line
 	if piece.ice then
 		ice(p)
-		p.Color = Color3.fromRGB(176, 214, 240)
+		p.Color = Color3.fromRGB(124, 194, 244)
+		line = Color3.fromRGB(70, 220, 255)
+		-- Glowing sides, so the slide reads from afar.
+		for _, x in { s.x0 + 0.4, s.x1 - 0.4 } do
+			strip(s, x, 0.8, 0.06, line, NEON, parent, "IceEdge")
+		end
 	end
 	if piece.drift then
 		p:SetAttribute("Hazard", "drift")
 		p:SetAttribute("Drift", piece.drift)
-		p.Color = look.color:Lerp(Color3.new(1, 1, 1), 0.18)
+		p.Material = Enum.Material.Sand
+		p.Color = look.color:Lerp(Color3.fromRGB(255, 240, 200), 0.5)
+	end
+	if s.kind == "floor" and not piece.width then
+		if line then
+			for _, x in { -Course.LANE_WIDTH / 2, Course.LANE_WIDTH / 2 } do
+				if x > s.x0 + 1 and x < s.x1 - 1 then
+					strip(s, x, 0.4, 0.06, line, Enum.Material.SmoothPlastic, parent, "Lane")
+				end
+			end
+		end
+		if look.edge then
+			for _, x in { s.x0, s.x1 } do
+				if math.abs(x) >= Course.HALF - 1e-6 then
+					local side = math.sign(x)
+					local ecf, elen = Build.along(x + side * 1.2, s.d0, s.y0, s.d1, s.y1)
+					Build.decor({
+						Name = "Edge",
+						Size = Vector3.new(2.4, 1.4, elen + 0.6),
+						CFrame = ecf * CFrame.new(0, -0.45, 0),
+						Material = look.edge.material,
+						Color = look.edge.color,
+						Parent = parent,
+					})
+				end
+			end
+		end
 	end
 	if s.kind == "tile" then
 		p:SetAttribute("Hazard", "crumble")
-		p.Color = look.color:Lerp(Color3.fromRGB(255, 120, 40), 0.15)
+		p.Material = Enum.Material.CrackedLava
+		p.Color = Color3.fromRGB(255, 120, 50)
 	elseif s.kind == "platform" then
 		local pl = s.platform
 		p:SetAttribute("Hazard", "mover")
@@ -134,76 +210,149 @@ function Build.solid(s: any, look: Look, parent: Instance): Part
 		p:SetAttribute("Travel", pl.travel)
 		p:SetAttribute("Period", pl.period)
 		p:SetAttribute("Phase", pl.phase or 0)
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = Color3.fromRGB(236, 232, 222)
 	end
 	return p
 end
 
--- Obstacles: `t` is a placed thing (Course.compile), across its X range.
+-- A yellow stripe across the floor at a gap's lip, `x0` to `x1` at (y, d).
+function Build.lip(x0: number, x1: number, y: number, d: number, parent: Instance)
+	Build.decor({
+		Name = "Lip",
+		Size = Vector3.new(x1 - x0, 0.1, 1.2),
+		CFrame = CFrame.new((x0 + x1) / 2, y + 0.06, -d),
+		Material = NEON,
+		Color = HAZARD,
+		Parent = parent,
+	})
+end
+
+-- Obstacles: `t` is a placed thing (Course.compile), across its X range, `t.tilt` the slope
+-- it stands on (radians, up along the run).
 local THINGS: { [string]: (t: any, parent: Instance) -> () } = {}
+local TALL = Course.TALL
+
+-- A frame at `x` on the thing's floor, `h` over it, tilted with the slope.
+local function on(t: any, x: number, h: number): CFrame
+	return CFrame.new(x, t.y, -t.d) * CFrame.Angles(t.tilt or 0, 0, 0) * CFrame.new(0, h, 0)
+end
+
+local function disc(t: any, x: number, r: number, parent: Instance)
+	Build.decor({
+		Name = "Mark",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.1, r * 2, r * 2),
+		CFrame = on(t, x, 0.07) * CFrame.Angles(0, 0, math.rad(90)),
+		Material = NEON,
+		Color = HAZARD,
+		Parent = parent,
+	})
+end
 
 function THINGS.hurdle(t, parent)
+	local h, w = TALL.hurdle, t.x1 - t.x0 - 1
+	local cx = (t.x0 + t.x1) / 2
 	Build.part({
 		Name = "Hurdle",
 		Shape = Enum.PartType.Cylinder, -- along X
-		Size = Vector3.new(t.x1 - t.x0 - 1, 2, 2),
-		CFrame = CFrame.new((t.x0 + t.x1) / 2, t.y + 1, -t.d),
+		Size = Vector3.new(w, 2.6, 2.6),
+		CFrame = on(t, cx, h - 1.3),
 		Material = Enum.Material.Wood,
-		Color = Color3.fromRGB(124, 84, 52),
+		Color = Color3.fromRGB(188, 122, 66),
 		Parent = parent,
 	})
+	for _, x in lanesIn(t.x0, t.x1) do
+		for _, dx in { -3, 3 } do
+			Build.decor({
+				Name = "Band",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(1, 2.8, 2.8),
+				CFrame = on(t, x + dx, h - 1.3),
+				Material = NEON,
+				Color = HAZARD,
+				Parent = parent,
+			})
+		end
+	end
+end
+
+-- A block `tall` over the floor across the thing's range, its top half stud of Neon.
+local function block(t: any, name: string, tall: number, thick: number, material: Enum.Material, color: Color3, parent: Instance): Part
+	local w, cx, top = t.x1 - t.x0 - 1, (t.x0 + t.x1) / 2, 0.5
+	local p = Build.part({
+		Name = name,
+		Size = Vector3.new(w, tall - top, thick),
+		CFrame = on(t, cx, (tall - top) / 2),
+		Material = material,
+		Color = color,
+		Parent = parent,
+	})
+	Build.part({
+		Name = name .. "Top",
+		Size = Vector3.new(w, top, thick + 0.2),
+		CFrame = on(t, cx, tall - top / 2),
+		Material = NEON,
+		Color = HAZARD,
+		Parent = parent,
+	})
+	return p
 end
 
 function THINGS.wall(t, parent)
-	Build.part({
-		Name = "LowWall",
-		Size = Vector3.new(t.x1 - t.x0 - 1, 4, 1.6),
-		CFrame = CFrame.new((t.x0 + t.x1) / 2, t.y + 2, -t.d),
-		Material = Enum.Material.Cobblestone,
-		Color = Color3.fromRGB(150, 146, 138),
-		Parent = parent,
-	})
+	block(t, "LowWall", TALL.wall, 2.4, Enum.Material.Brick, Color3.fromRGB(204, 62, 48), parent)
+end
+
+function THINGS.icewall(t, parent)
+	local p = block(t, "IceWall", TALL.icewall, 2.4, Enum.Material.Ice, Color3.fromRGB(96, 178, 246), parent)
+	ice(p)
 end
 
 function THINGS.fence(t, parent)
-	local w = t.x1 - t.x0 - 1
-	for i, h in { 1, 2.4 } do
+	local h, w, cx = TALL.fence, t.x1 - t.x0 - 1, (t.x0 + t.x1) / 2
+	local white = Color3.fromRGB(244, 240, 230)
+	for i, y in { 1.1, 2.2 } do
 		Build.part({
 			Name = "Fence" .. i,
-			Size = Vector3.new(w, 0.5, 0.4),
-			CFrame = CFrame.new((t.x0 + t.x1) / 2, t.y + h, -t.d),
+			Size = Vector3.new(w, 0.5, 0.5),
+			CFrame = on(t, cx, y),
 			Material = Enum.Material.WoodPlanks,
-			Color = Color3.fromRGB(214, 196, 160),
+			Color = white,
 			Parent = parent,
 		})
 	end
+	Build.part({ Name = "FenceTop", Size = Vector3.new(w, 0.5, 0.7), CFrame = on(t, cx, h - 0.25), Material = NEON, Color = HAZARD, Parent = parent })
 	for x = t.x0 + 1, t.x1 - 0.5, 4 do
 		Build.part({
 			Name = "Post",
-			Size = Vector3.new(0.6, 3, 0.6),
-			CFrame = CFrame.new(x, t.y + 1.5, -t.d),
+			Size = Vector3.new(0.8, h - 0.5, 0.8),
+			CFrame = on(t, x, (h - 0.5) / 2),
 			Material = Enum.Material.WoodPlanks,
-			Color = Color3.fromRGB(190, 170, 134),
+			Color = white,
 			Parent = parent,
 		})
 	end
 end
 
 function THINGS.rocks(t, parent)
+	local size = 4.6
 	for i, x in lanesIn(t.x0, t.x1) do
+		local rx = x + (i % 2) * 1.2 - 0.6
 		Build.part({
 			Name = "Rock",
 			Shape = Enum.PartType.Ball,
-			Size = Vector3.new(3.4, 3.4, 3.4),
-			CFrame = CFrame.new(x + (i % 2) * 1.2 - 0.6, t.y + 1.2, -t.d),
-			Material = Enum.Material.Rock,
-			Color = Color3.fromRGB(120, 116, 110),
+			Size = Vector3.one * size,
+			CFrame = on(t, rx, TALL.rocks - size / 2),
+			Material = Enum.Material.Slate,
+			Color = Color3.fromRGB(178, 170, 160),
 			Parent = parent,
 		})
+		disc(t, rx, 3.6, parent)
 	end
 end
 
 local function cactus(x: number, y: number, d: number, scale: number, parent: Instance, bumper: boolean)
-	local green = Color3.fromRGB(74, 132, 70)
+	local green = if bumper then Color3.fromRGB(40, 170, 64) else Color3.fromRGB(84, 134, 72)
 	local make = if bumper then Build.part else Build.decor
 	local trunk = make({
 		Name = "Cactus",
@@ -232,56 +381,64 @@ end
 
 function THINGS.cactus(t, parent)
 	for _, x in lanesIn(t.x0, t.x1) do
-		cactus(x, t.y, t.d, 1, parent, true)
+		cactus(x, t.y, t.d, 1.25, parent, true)
+		disc(t, x, 3.8, parent)
 	end
 end
 
 function THINGS.snowman(t, parent)
 	for _, x in lanesIn(t.x0, t.x1) do
-		local y = t.y
-		for i, size in { 5, 3.6, 2.6 } do
+		local y = 0
+		for i, size in { 6, 4.4, 3.2 } do
 			Build.part({
 				Name = "Snowman" .. i,
 				Shape = Enum.PartType.Ball,
-				Size = Vector3.new(size, size, size),
-				CFrame = CFrame.new(x, y + size / 2 - 0.3, -t.d),
+				Size = Vector3.one * size,
+				CFrame = on(t, x, y + size / 2 - 0.3),
 				Material = Enum.Material.Snow,
-				Color = Color3.fromRGB(240, 246, 250),
+				Color = Color3.fromRGB(250, 252, 255),
 				Parent = parent,
 			})
-			y += size - 0.6
+			y += size - 0.7
 		end
 		Build.decor({
-			Name = "Nose",
-			Size = Vector3.new(0.4, 0.4, 1.2),
-			CFrame = CFrame.new(x, y - 1.3, -t.d + 1.6),
-			Material = Enum.Material.SmoothPlastic,
-			Color = Color3.fromRGB(240, 140, 40),
+			Name = "Scarf",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.9, 4, 4),
+			CFrame = on(t, x, 5.4) * CFrame.Angles(0, 0, math.rad(90)),
+			Material = Enum.Material.Fabric,
+			Color = Color3.fromRGB(214, 36, 44),
 			Parent = parent,
 		})
+		Build.decor({
+			Name = "Hat",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(2.4, 2.4, 2.4),
+			CFrame = on(t, x, y + 0.6) * CFrame.Angles(0, 0, math.rad(90)),
+			Material = Enum.Material.SmoothPlastic,
+			Color = Color3.fromRGB(30, 30, 34),
+			Parent = parent,
+		})
+		Build.decor({
+			Name = "Nose",
+			Size = Vector3.new(0.5, 0.5, 1.6),
+			CFrame = on(t, x, y - 1.4) * CFrame.new(0, 0, 1.9),
+			Material = Enum.Material.SmoothPlastic,
+			Color = Color3.fromRGB(255, 130, 30),
+			Parent = parent,
+		})
+		disc(t, x, 4.2, parent)
 	end
-end
-
-function THINGS.icewall(t, parent)
-	local p = Build.part({
-		Name = "IceWall",
-		Size = Vector3.new(t.x1 - t.x0 - 1, 3.5, 2),
-		CFrame = CFrame.new((t.x0 + t.x1) / 2, t.y + 1.75, -t.d),
-		Color = Color3.fromRGB(160, 210, 240),
-		Transparency = 0.15,
-		Parent = parent,
-	})
-	ice(p)
 end
 
 -- A pendulum across the track: its parts swing around `Pivot`; `Blade` knocks you aside.
 function THINGS.swing(t, parent)
 	local top = t.y + 18
-	local frame = Color3.fromRGB(70, 74, 84)
+	local frame = Color3.fromRGB(46, 46, 54)
 	for _, side in { -1, 1 } do
 		Build.part({
 			Name = "Post",
-			Size = Vector3.new(2, 19, 2),
+			Size = Vector3.new(2.4, 19, 2.4),
 			CFrame = CFrame.new(side * (Course.HALF + 2), t.y + 9.5, -t.d),
 			Material = Enum.Material.Metal,
 			Color = frame,
@@ -290,10 +447,18 @@ function THINGS.swing(t, parent)
 	end
 	Build.decor({
 		Name = "Beam",
-		Size = Vector3.new(Course.HALF * 2 + 6, 1.6, 1.6),
+		Size = Vector3.new(Course.HALF * 2 + 6.4, 1.8, 1.8),
 		CFrame = CFrame.new(0, top + 0.8, -t.d),
 		Material = Enum.Material.Metal,
 		Color = frame,
+		Parent = parent,
+	})
+	Build.decor({
+		Name = "BeamMark",
+		Size = Vector3.new(Course.HALF * 2 + 6.6, 0.5, 2),
+		CFrame = CFrame.new(0, top - 0.2, -t.d),
+		Material = NEON,
+		Color = HAZARD,
 		Parent = parent,
 	})
 	local m = Build.model("Swing", parent)
@@ -304,21 +469,31 @@ function THINGS.swing(t, parent)
 	Build.decor({ Name = "Pivot", Size = Vector3.new(1, 1, 1), Transparency = 1, CFrame = CFrame.new(0, top, -t.d), Parent = m })
 	Build.decor({
 		Name = "Arm",
-		Size = Vector3.new(0.6, 12, 0.6),
-		CFrame = CFrame.new(0, top - 6, -t.d),
+		Size = Vector3.new(0.9, 11, 0.9),
+		CFrame = CFrame.new(0, top - 5.5, -t.d),
 		Material = Enum.Material.Metal,
 		Color = frame,
 		Parent = m,
 	})
 	Build.decor({
 		Name = "Blade",
-		Size = Vector3.new(6, 5, 1.4),
+		Size = Vector3.new(7, 6, 1.6),
 		CFrame = CFrame.new(0, top - 14, -t.d),
-		Material = Enum.Material.Ice,
-		Color = Color3.fromRGB(150, 196, 230),
+		Material = Enum.Material.SmoothPlastic,
+		Color = Color3.fromRGB(220, 44, 40),
 		CastShadow = true,
 		Parent = m,
 	})
+	for _, dy in { -3, 3 } do
+		Build.decor({
+			Name = "Edge",
+			Size = Vector3.new(7.2, 0.6, 1.8),
+			CFrame = CFrame.new(0, top - 14 + dy, -t.d),
+			Material = NEON,
+			Color = HAZARD,
+			Parent = m,
+		})
+	end
 end
 
 -- A bar that turns around a post just over the ground: jump it.
@@ -326,38 +501,55 @@ function THINGS.sweeper(t, parent)
 	local m = Build.model("Sweeper", parent)
 	m:SetAttribute("Hazard", "sweeper")
 	m:SetAttribute("Period", 3.4)
+	local bar = 1.6
 	Build.part({
 		Name = "Hub",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(3.2, 2.4, 2.4),
-		CFrame = CFrame.new(0, t.y + 1.6, -t.d) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(3.4, 3, 3),
+		CFrame = CFrame.new(0, t.y + 1.7, -t.d) * CFrame.Angles(0, 0, math.rad(90)),
 		Material = Enum.Material.Metal,
-		Color = Color3.fromRGB(60, 60, 66),
+		Color = Color3.fromRGB(214, 44, 40),
 		Parent = m,
 	})
 	Build.decor({
 		Name = "Bar",
-		Size = Vector3.new(Course.HALF * 2 - 2, 1.1, 1.1),
-		CFrame = CFrame.new(0, t.y + 1.5, -t.d),
-		Material = Enum.Material.Neon,
-		Color = Color3.fromRGB(255, 110, 50),
+		Size = Vector3.new(Course.HALF * 2 - 2, bar, bar),
+		CFrame = CFrame.new(0, t.y + TALL.sweeper - bar / 2, -t.d),
+		Material = NEON,
+		Color = HAZARD,
 		CastShadow = true,
 		Parent = m,
 	})
+	-- Red ends, so its turn reads.
+	for _, side in { -1, 1 } do
+		Build.decor({
+			Name = "Tip",
+			Size = Vector3.new(2, bar + 0.2, bar + 0.2),
+			CFrame = CFrame.new(side * (Course.HALF - 2), t.y + TALL.sweeper - bar / 2, -t.d),
+			Material = Enum.Material.SmoothPlastic,
+			Color = Color3.fromRGB(214, 44, 40),
+			Parent = m,
+		})
+	end
 end
 
 function THINGS.lava(t, parent)
 	local len = t.thing.len or 12
 	local p = Build.part({
 		Name = "Lava",
-		Size = Vector3.new(t.x1 - t.x0, 0.4, len),
-		CFrame = CFrame.new((t.x0 + t.x1) / 2, t.y + 0.15, -(t.d + len / 2)),
-		Material = Enum.Material.Neon,
-		Color = Color3.fromRGB(255, 96, 24),
+		Size = Vector3.new(t.x1 - t.x0, TALL.lava, len),
+		CFrame = on(t, (t.x0 + t.x1) / 2, TALL.lava / 2 - 0.05) * CFrame.new(0, 0, -len / 2),
+		Material = NEON,
+		Color = Color3.fromRGB(255, 92, 20),
 		CanCollide = false,
 		Parent = parent,
 	})
 	p:SetAttribute("Hazard", "lava")
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 110, 40)
+	light.Range = 16
+	light.Brightness = 1.5
+	light.Parent = p
 end
 
 function Build.thing(t: any, parent: Instance)
@@ -372,21 +564,39 @@ local PROPS: { [string]: (x: number, y: number, d: number, s: number, parent: In
 function PROPS.tree(x, y, d, s, parent)
 	Build.decor({
 		Name = "Trunk",
-		Size = Vector3.new(1.6 * s, 8 * s, 1.6 * s),
-		CFrame = CFrame.new(x, y + 4 * s, -d),
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(11 * s, 2.2 * s, 2.2 * s),
+		CFrame = CFrame.new(x, y + 4.5 * s, -d) * CFrame.Angles(0, 0, math.rad(90)),
 		Material = Enum.Material.Wood,
-		Color = Color3.fromRGB(112, 80, 56),
+		Color = Color3.fromRGB(104, 74, 52),
+		CastShadow = true,
 		Parent = parent,
 	})
-	for i, r in { 7, 5 } do
+	-- A crown of four balls, darker inside.
+	local greens = { Color3.fromRGB(62, 120, 50), Color3.fromRGB(84, 146, 60), Color3.fromRGB(100, 160, 66), Color3.fromRGB(76, 136, 56) }
+	for i, o in { { 0, 12, 0, 9 }, { 2.6, 10.4, 1.4, 6.6 }, { -2.4, 10.8, -1.2, 6.8 }, { 0.4, 14.6, -0.6, 6 } } do
 		Build.decor({
 			Name = "Leaves",
 			Shape = Enum.PartType.Ball,
-			Size = Vector3.one * r * s,
-			CFrame = CFrame.new(x + (i - 1.5) * s, y + (7 + i * 2.4) * s, -d),
+			Size = Vector3.one * o[4] * s,
+			CFrame = CFrame.new(x + o[1] * s, y + o[2] * s, -d + o[3] * s),
 			Material = Enum.Material.Grass,
-			Color = if i == 1 then Color3.fromRGB(86, 150, 64) else Color3.fromRGB(110, 170, 72),
+			Color = greens[i],
 			CastShadow = true,
+			Parent = parent,
+		})
+	end
+end
+
+function PROPS.bush(x, y, d, s, parent)
+	for i, o in { { 0, 0, 5 }, { 2, 0.8, 3.6 } } do
+		Build.decor({
+			Name = "Bush",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * o[3] * s,
+			CFrame = CFrame.new(x + o[1] * s, y + (o[3] * 0.3 - o[2] * 0.2) * s, -d + o[2] * s),
+			Material = Enum.Material.Grass,
+			Color = if i == 1 then Color3.fromRGB(70, 128, 54) else Color3.fromRGB(96, 156, 62),
 			Parent = parent,
 		})
 	end
@@ -468,17 +678,32 @@ function PROPS.crystal(x, y, d, s, parent)
 end
 
 function PROPS.cloud(x, y, d, s, parent)
-	for i = 1, 3 do
+	-- A long puff: a big ball in the middle, smaller ones lower toward its ends.
+	for i, o in { { -14, -2.5, 9 }, { -7, -0.5, 13 }, { 0, 1, 16 }, { 7, -0.5, 12 }, { 14, -2.5, 8 } } do
 		Build.decor({
 			Name = "Cloud",
 			Shape = Enum.PartType.Ball,
-			Size = Vector3.one * (10 + i * 4) * s,
-			CFrame = CFrame.new(x + (i - 2) * 9 * s, y + (i % 2) * 3 * s, -d),
+			Size = Vector3.one * o[3] * s,
+			CFrame = CFrame.new(x + o[1] * s, y + o[2] * s, -d + (i % 2) * 3 * s),
 			Material = Enum.Material.SmoothPlastic,
-			Color = Color3.fromRGB(248, 250, 255),
-			Transparency = 0.15,
+			Color = Color3.fromRGB(255, 255, 255),
 			Parent = parent,
 		})
+	end
+end
+
+-- A wooden fence along a span at `x`: posts every 10 studs, two rails between.
+function Build.fence(x: number, span: any, parent: Instance)
+	local wood = Color3.fromRGB(200, 178, 140)
+	local n = math.max(1, math.round((span.d1 - span.d0) / 10))
+	for i = 0, n do
+		local d = span.d0 + (span.d1 - span.d0) * i / n
+		local y = span.y0 + (span.y1 - span.y0) * i / n
+		Build.decor({ Name = "Post", Size = Vector3.new(0.8, 5, 0.8), CFrame = CFrame.new(x, y + 1.5, -d), Material = Enum.Material.WoodPlanks, Color = wood, Parent = parent })
+	end
+	for _, h in { 1.6, 3.2 } do
+		local cf, len = Build.along(x, span.d0, span.y0 + h, span.d1, span.y1 + h)
+		Build.decor({ Name = "Rail", Size = Vector3.new(0.4, 0.5, len), CFrame = cf, Material = Enum.Material.WoodPlanks, Color = wood, Parent = parent })
 	end
 end
 
