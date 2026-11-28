@@ -3,7 +3,8 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
-      "Tokio": { "$path": "../../kit/shared" }
+      "Tokio": { "$path": "../../kit/shared" },
+      "Runner": { "$path": "src/shared" }
     },
     "ServerScriptService": {
       "Tokio": { "$path": "../../kit/server" },
