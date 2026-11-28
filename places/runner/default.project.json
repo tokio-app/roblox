@@ -19,7 +19,8 @@
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
-        "Tokio": { "$path": "../../kit/client" }
+        "Tokio": { "$path": "../../kit/client" },
+        "Runner": { "$path": "src/client" }
       }
     }
   }
