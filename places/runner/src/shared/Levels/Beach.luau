@@ -22,9 +22,12 @@ return {
 		{ len = 40 }, -- the gate
 	},
 	things = {
+		{ kind = "barrel", at = 18, lanes = { 3 }, len = 40 },
 		{ kind = "crate", at = 40, lanes = { 2 } },
 		{ kind = "barrel", at = 100, lanes = { 1 }, len = 48 },
 		{ kind = "crate", at = 118, lanes = { 3 } },
+		{ kind = "crate", at = 132, lanes = { 2 } },
+		{ kind = "crate", at = 286, lanes = { 1, 3 } },
 		{ kind = "cannon", at = 330 },
 		{ kind = "barrel", at = 372, lanes = { 3 }, len = 58 },
 		{ kind = "barrel", at = 382, lanes = { 1 }, len = 52 },

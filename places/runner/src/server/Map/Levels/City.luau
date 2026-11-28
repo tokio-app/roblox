@@ -125,13 +125,15 @@ return {
 			Parent = ctx.parent,
 		})
 
-		-- The skyline: towers on both sides, some with a sign, each with a red light on top.
+		-- The skyline: towers on both sides, some with a sign, each with a red light on top. They
+		-- rise from the street as the city goes on, so none stands over the level before it.
 		for _ = 1, 28 do
 			local w, deep = rng:NextNumber(24, 60), rng:NextNumber(24, 60)
 			local sx = side()
-			local x = sx * rng:NextNumber(30 + w / 2, 360)
-			local d = rng:NextNumber(d0 + deep / 2, d1 - deep / 2)
-			local top = base + rng:NextNumber(-60, 140)
+			local x = sx * rng:NextNumber(30 + w / 2, 260)
+			local d = rng:NextNumber(d0 + 60 + deep / 2, d1 - deep / 2)
+			local grown = math.clamp((d - d0) / 420, 0, 1)
+			local top = base + rng:NextNumber(-40, 70) * grown - 80 * (1 - grown)
 			B.decor({ Name = "Tower", Size = Vector3.new(w, top - street, deep), CFrame = CFrame.new(x, (top + street) / 2, -d), Material = M.Concrete, Color = TOWER, Parent = ctx.parent })
 			windows(CFrame.new(x, 0, -(d - deep / 2)) * CFrame.Angles(0, math.pi, 0), w - 4, top, 5)
 			windows(CFrame.new(x - sx * w / 2, 0, -d) * CFrame.Angles(0, sx * math.pi / 2, 0), deep - 4, top, 5)

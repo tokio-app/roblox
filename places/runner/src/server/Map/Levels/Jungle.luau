@@ -35,18 +35,27 @@ return {
 			B.fill(s.d0, s.y0, s.d1, s.y1, -WIDE, WIDE, -4, -1, M.LeafyGrass)
 		end
 		-- The pits: under every gap, and beside the causeway and the rope bridges. The causeway
-		-- stands on a spine of rock narrower than it; the rope bridges hang over nothing.
+		-- stands on stone pillars; the rope bridges hang over nothing.
 		for _, s in ctx.spans do
 			local p = s.piece
-			if p.kind == "gap" or p.width then
+			if p.kind == "gap" or p.lanes then
 				B.fill(s.d0, s.y0, s.d1, s.y1, -edge, edge, -DEEP, 0, M.Air)
-			elseif p.lanes then
-				local x = -edge
+			end
+			-- Stone pillars under the causeway, narrower than it: a fall off it drops clear.
+			if p.lanes and not p.width then
 				for _, r in C.ranges(p.lanes) do
-					B.fill(s.d0, s.y0, s.d1, s.y1, x, r[1] + 3, -DEEP, 0, M.Air)
-					x = r[2] - 3
+					for _, f in { 0.25, 0.75 } do
+						local d = s.d0 + (s.d1 - s.d0) * f
+						B.decor({
+							Name = "Pier",
+							Size = Vector3.new(r[2] - r[1] - 6, DEEP, 6),
+							CFrame = CFrame.new((r[1] + r[2]) / 2, y(d) - 6 - DEEP / 2, -d),
+							Material = M.Cobblestone,
+							Color = STONE,
+							Parent = ctx.parent,
+						})
+					end
 				end
-				B.fill(s.d0, s.y0, s.d1, s.y1, x, edge, -DEEP, 0, M.Air)
 			end
 		end
 

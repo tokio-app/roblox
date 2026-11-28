@@ -24,11 +24,13 @@ return {
 	},
 	things = {
 		{ kind = "gumdrop", at = 34, lanes = { 2 } },
+		{ kind = "wafer", at = 34, lanes = { 1, 3 } },
 		{ kind = "wafer", at = 86, lanes = { 1, 3 } },
 		{ kind = "pad", at = 134, len = 4.5 },
 		{ kind = "caramel", at = 180, lanes = { 1, 3 }, len = 16 },
 		{ kind = "gumdrop", at = 216, lanes = { 2 } },
 		{ kind = "cane", at = 275 },
+		{ kind = "gumdrop", at = 352, lanes = { 1 } },
 		{ kind = "pad", at = 374, len = 4.5 },
 		{ kind = "cane", at = 424 },
 		{ kind = "wafer", at = 452, lanes = { 2 } },

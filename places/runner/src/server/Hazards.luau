@@ -279,9 +279,15 @@ function Hazards.start(track: Instance, hooks: Hooks)
 			if not shown then
 				continue
 			end
-			local at = s.from:Lerp(s.to, k / s.move)
-			local frame = CFrame.new(at)
+			local u = k / s.move
+			local at = s.from:Lerp(s.to, u)
 			local roll = s.roll
+			if roll then
+				-- Up out of its hole at the far end, down into the one at the near end.
+				local e = 0.12
+				at -= Vector3.new(0, 2 * roll * math.max(0, 1 - u / e, (u - 1 + e) / e), 0)
+			end
+			local frame = CFrame.new(at)
 			if roll then
 				-- Rolling on the ground: turning about the axis across its way.
 				frame *= CFrame.fromAxisAngle(Vector3.yAxis:Cross((s.to - s.from).Unit), (at - s.from).Magnitude / roll)

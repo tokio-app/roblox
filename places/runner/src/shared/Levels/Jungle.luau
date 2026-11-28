@@ -24,12 +24,17 @@ return {
 	things = {
 		{ kind = "log", at = 34 },
 		{ kind = "ruin", at = 84, lanes = { 1, 3 } },
+		{ kind = "ruin", at = 104, lanes = { 2 } },
 		{ kind = "swinglog", at = 178 },
 		{ kind = "ruin", at = 214, lanes = { 1, 3 } },
 		{ kind = "log", at = 304 },
+		{ kind = "boulder", at = 342, lanes = { 3 }, len = 22 },
+		{ kind = "ruin", at = 410, lanes = { 1 } },
+		{ kind = "ruin", at = 422, lanes = { 3 } },
 		{ kind = "boulder", at = 402, lanes = { 2 }, len = 40 }, -- rolls from the far end toward you
 		{ kind = "swinglog", at = 538 },
-		{ kind = "ruin", at = 604, lanes = { 2 } },
+		{ kind = "ruin", at = 600, lanes = { 2 } },
+		{ kind = "ruin", at = 616, lanes = { 1, 3 } },
 	},
 	air = { color = { 178, 212, 168 }, decay = { 72, 112, 70 }, density = 0.36, haze = 2.2, glare = 0.1, tint = { 238, 255, 232 } },
 }
