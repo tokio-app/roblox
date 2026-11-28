@@ -104,7 +104,7 @@ test("each level runs 600 to 700 studs, its gate and its halfway floor clear", f
 		end
 		for _, t in layout.things do
 			if t.level == li then
-				check(t.d < gate.d0, `{t.thing.kind} at {t.thing.at} in level {li} is off the gate piece`)
+				check(t.d + (t.thing.len or 0) < gate.d0, `{t.thing.kind} at {t.thing.at} in level {li} is off the gate piece`)
 			end
 		end
 		for _, cp in layout.checkpoints do
@@ -299,28 +299,6 @@ test("rolling things roll on level ground", function()
 			check(len >= 20, `{kind} at {t.d} has room to roll`)
 			for _, d in { t.d + len / 2, t.d + len } do
 				check(math.abs(Course.surface(layout, d) - t.y) < 1e-6, `{kind} at {t.d} rolls on level ground`)
-			end
-		end
-	end
-end)
-
--- shortcut: only the new zones for now; drop the filter once the reworked five follow the rule.
-local CLEAR = { Jungle = true, Beach = true, Candy = true, City = true }
-
-test("halfway checkpoints and gates stand clear of things", function()
-	for _, cp in layout.checkpoints do
-		for _, t in layout.things do
-			local from, to = t.d, t.d + (t.thing.len or 0)
-			if cp.mid and CLEAR[levels[t.level].id] then
-				check(to < cp.d - 10 or from > cp.d + 10, `{t.thing.kind} at {t.d} near the checkpoint at {cp.d}`)
-			end
-		end
-	end
-	for li, entry in layout.levels do
-		local gate = entry.d1 - entry.level.pieces[#entry.level.pieces].len
-		for _, t in layout.things do
-			if t.level == li and CLEAR[entry.level.id] then
-				check(t.d + (t.thing.len or 0) < gate, `{t.thing.kind} at {t.thing.at} before level {li}'s gate`)
 			end
 		end
 	end

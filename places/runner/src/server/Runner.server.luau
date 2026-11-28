@@ -391,4 +391,4 @@ end)
 
 Tokio.start()
 
-Hazards.start(track, { die = die, push = Tokio.push })
+Hazards.start(track, { die = die, push = Tokio.push, effect = Tokio.effect })

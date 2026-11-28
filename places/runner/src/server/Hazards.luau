@@ -8,13 +8,12 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local Tokio = require(game:GetService("ServerScriptService"):WaitForChild("Tokio")) :: any
-
 local Hazards = {}
 
 export type Hooks = {
 	die: (Player, number?) -> (), -- kills, after that many seconds if given; respawns at the checkpoint
 	push: (Player, Vector3) -> (),
+	effect: (Player, string, number, { [string]: number }) -> (), -- the kit's Tokio.effect
 }
 
 type Swinging = { parts: { { part: BasePart, offset: CFrame } }, blade: BasePart?, model: Model }
@@ -157,7 +156,7 @@ function Hazards.start(track: Instance, hooks: Hooks)
 			d.Touched:Connect(function(hit)
 				local player = playerOf(hit)
 				if player and ready(d, player) then
-					Tokio.effect(player, "caramel", 1, { walk = 0.5 }) -- each touch keeps it on a second more
+					hooks.effect(player, "caramel", 1, { walk = 0.5 }) -- each touch keeps it on a second more
 				end
 			end)
 		elseif kind == "shuttle" and d:IsA("Model") then

@@ -221,6 +221,13 @@ local function enter(n: number)
 		}):Play()
 	end
 	TweenService:Create(tint, ease, { TintColor = rgb(level.air.tint) }):Play()
+	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds")
+	local cover = level.air.clouds
+	if clouds and cover then
+		TweenService:Create(clouds, ease, { Cover = cover[1], Density = cover[2] }):Play()
+	end
+	-- The time of day: the Neon city runs at dusk, the rest in the afternoon.
+	TweenService:Create(Lighting, ease, { ClockTime = level.air.clock or 14.5 }):Play()
 end
 task.spawn(function()
 	while true do

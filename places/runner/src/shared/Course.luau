@@ -67,9 +67,10 @@ export type Level = {
 	name: Text,
 	pieces: { Piece },
 	things: { Thing },
-	-- The look on the client while in the level: the atmosphere and a tint over the screen.
+	-- The look on the client while in the level: the atmosphere and a tint over the screen, the
+	-- terrain clouds' cover and density, and the time of day (Lighting.ClockTime, 14.5 when not given).
 	-- `clouds`: Terrain Clouds' cover and density there.
-	air: { color: { number }, decay: { number }, density: number, haze: number, glare: number, tint: { number }, clouds: { number }? },
+	air: { color: { number }, decay: { number }, density: number, haze: number, glare: number, tint: { number }, clouds: { number }?, clock: number? },
 }
 
 export type Span = { d0: number, d1: number, y0: number, y1: number, piece: Piece, level: number }

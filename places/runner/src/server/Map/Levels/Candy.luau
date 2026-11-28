@@ -25,18 +25,18 @@ return {
 			return if rng:NextNumber() < 0.5 then -1 else 1
 		end
 		local t = workspace.Terrain
-		t:SetMaterialColor(M.Limestone, Color3.fromRGB(176, 234, 204)) -- mint
+		t:SetMaterialColor(M.Pavement, Color3.fromRGB(176, 234, 204)) -- mint; colors are global per material, and the canyon owns Limestone
 		t:SetMaterialColor(M.Salt, Color3.fromRGB(250, 186, 216)) -- strawberry
 		-- The land, drawn a stud over the path.
 		for _, s in ctx.spans do
-			B.fill(s.d0, s.y0, s.d1, s.y1, -WIDE, WIDE, -30, -1, M.Limestone)
+			B.fill(s.d0, s.y0, s.d1, s.y1, -WIDE, WIDE, -30, -1, M.Pavement)
 		end
 
 		-- Gumdrop hills near and far.
 		for _ = 1, 24 do
 			local r = rng:NextNumber(18, 46)
 			local d = rng:NextNumber(d0, d1)
-			B.mound(side() * rng:NextNumber(70 + r * 0.4, 340), y(d), d, r, if rng:NextNumber() < 0.5 then M.Salt else M.Limestone)
+			B.mound(side() * rng:NextNumber(70 + r * 0.4, 340), y(d), d, r, if rng:NextNumber() < 0.5 then M.Salt else M.Pavement)
 		end
 		for _ = 1, 10 do
 			local d = rng:NextNumber(d0, d1)

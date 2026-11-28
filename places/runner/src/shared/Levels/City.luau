@@ -50,5 +50,5 @@ return {
 		{ kind = "laser", at = 474, lanes = { 2 } },
 		{ kind = "vent", at = 545, lanes = { 1 } },
 	},
-	air = { color = { 44, 40, 86 }, decay = { 96, 44, 150 }, density = 0.42, haze = 1.8, glare = 0, tint = { 180, 180, 228 } },
+	air = { color = { 44, 40, 86 }, decay = { 96, 44, 150 }, density = 0.42, haze = 1.8, glare = 0, tint = { 180, 180, 228 }, clock = 20 },
 }
