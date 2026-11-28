@@ -6,11 +6,26 @@ Tokio's own Roblox games, and the kit they share. Tokio, the desktop app at `../
 
 `PROTOCOL.md` is the contract with Tokio and the relay. Read it before touching the kit, and change it only together with both.
 
+## Commands
+
+```sh
+.tools\luau.exe tests\run.luau                                             # the tests
+.tools\luau-analyze.exe --mode=strict kit\server\core\*.luau tests\*.luau  # typecheck the pure modules
+.tools\rojo.exe build places\runner\default.project.json -o build\runner.rbxl
+.tools\rojo.exe serve places\runner\default.project.json                   # live sync into Studio
+node scripts\publish.mjs build\runner.rbxl                                 # Open Cloud publish, env in README.md
+```
+
+Rojo and Luau's CLI are pinned in `rokit.toml`; `.tools/` (git-ignored) holds the same releases' executables. Publish only when the user asks.
+
 ## Layout
 
-- `kit/`: the shared Luau library every place builds in
-- `places/<game>/`: one game each, with its Rojo project, its map (saved from Studio) and its own events
-- `tests/`: Luau tests of the kit's pure modules, run with Luau's CLI
+- `kit/server/`: the `Tokio` module places require (ServerScriptService). `core/` holds the pure modules (`Protocol`, `Queue`, `Play`): no Roblox globals, so the tests run them outside Roblox. The rest needs Roblox.
+- `kit/client/`: the pairing panel, the on-screen messages and pushes, and Studio's dev panel (StarterPlayerScripts)
+- `kit/shared/`: `ReplicatedStorage.Tokio`, where the server adds its remotes; `Theme` copies Tokio's tokens (`../tokio/src/ui/styles/tokens.css`)
+- `places/<game>/`: one game each, with its Rojo project, its map (saved from Studio), its models in `models/` and its own events in `src/`
+- `tests/`: Luau tests of `kit/server/core`; a new test file goes in `tests/run.luau`'s list
+- `scripts/publish.mjs`: Open Cloud place publishing, no dependencies
 
 ## Rules
 
@@ -19,3 +34,4 @@ Tokio's own Roblox games, and the kit they share. Tokio, the desktop app at `../
 - Nothing in a game links or points off Roblox. The pairing panel shows only its code.
 - Nothing is sold for TikTok gifts or any other off-Roblox payment.
 - Commits follow Conventional Commits (`feat:`, `fix:`), with no co-author or "Generated with" lines.
+- The client owns its character's physics, so launches and knockbacks go to it over the `Push` remote.
