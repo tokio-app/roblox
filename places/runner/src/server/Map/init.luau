@@ -56,19 +56,22 @@ local function lighting()
 	end
 	local t = workspace.Terrain
 	local clouds = t:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-	clouds.Cover = 0.55
-	clouds.Density = 0.6
+	-- The first level's; each level has its own (`air.clouds`) for the client to turn to.
+	local cover = air.clouds or { 0.55, 0.6 }
+	clouds.Cover = cover[1]
+	clouds.Density = cover[2]
 	clouds.Parent = t
 	local M = Enum.Material
 	for material, rgb in {
 		[M.Grass] = { 104, 160, 76 },
 		[M.Sand] = { 214, 178, 122 },
 		[M.Sandstone] = { 196, 128, 84 },
+		[M.Limestone] = { 226, 184, 138 }, -- the canyon's pale strata
 		[M.Snow] = { 236, 242, 248 },
 		[M.Glacier] = { 160, 206, 232 },
 		[M.Rock] = { 120, 118, 116 },
-		[M.Basalt] = { 52, 48, 50 },
-		[M.CrackedLava] = { 230, 90, 30 },
+		[M.Basalt] = { 36, 34, 38 },
+		[M.CrackedLava] = { 200, 52, 34 },
 		[M.Mud] = { 92, 74, 56 },
 	} :: { [Enum.Material]: { number } } do
 		t:SetMaterialColor(material, Color3.fromRGB(table.unpack(rgb)))
