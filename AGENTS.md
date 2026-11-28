@@ -30,7 +30,16 @@ Rojo and Luau's CLI are pinned in `rokit.toml`; `.tools/` (git-ignored) holds th
 ## Rules
 
 - Every text that comes from Tokio goes through `TextService` before anyone sees it, as coming from the target player. Roblox removes games that skip it.
-- Assets (the user's call): our own parts and terrain, Roblox's own assets (Studio templates, its packs, the verified Roblox account), Roblox's generation tools, and Creator Store models from trusted creators. Reference them by asset ID only and list every ID in `ASSETS.md` (what, source, creator); never commit a third-party asset file, since this repo is MIT and theirs aren't. Strip every script from a model before using it: free models are where Roblox backdoors hide. Nothing ripped from other games or copyrighted characters.
+- Assets (the user's call): our own parts and terrain, Roblox's own assets (Studio templates, its packs, the verified Roblox account), Roblox's generation tools, and Creator Store models from trusted creators. Reference them by asset ID only and list every ID in `ASSETS.md` (what, source, creator); never commit a third-party asset file, since this repo is MIT and theirs aren't. Nothing ripped from other games or copyrighted characters.
+- **Every third-party asset is reviewed before it's used** (the user's call), since free models are where Roblox backdoors hide:
+  1. Load it in a playtest's server or a non-running container, never into a running Workspace, and list every descendant with its class.
+  2. Any `Script`, `LocalScript`, `ModuleScript`, remote, `BindableEvent` or `ObjectValue` pointing elsewhere: read it all, then drop it. We use no third-party code. Watch for `require(<number>)`, `loadstring`, `getfenv`/`setfenv`, `HttpService`, `TeleportService`, `MarketplaceService`, `InsertService`, obfuscated strings, and names that pose as harmless ("Weld", "Fire", "Vaccine", blank or zero-width).
+  3. Check the creator (verified, history), and that it isn't someone else's game or character.
+  4. Pin it: load the reviewed version (`InsertService:LoadAssetVersion`), never "latest", since an owner can replace an asset later.
+  5. At runtime the loader strips every script and remote again before anything enters the Workspace, as a second guard.
+  6. Record it in `ASSETS.md`: ID, pinned version, what it is, creator, the review date and what was removed. The lead reviews that entry before it's committed.
+  Meshes, images and sounds hold no code, but still get steps 3, 4 and 6.
+- Third-party Luau code (a library, a snippet) is read in full and license-checked before it goes in, like any dependency.
 - Nothing in a game links or points off Roblox. The pairing panel shows only its code.
 - Nothing is sold for TikTok gifts or any other off-Roblox payment.
 - Commits follow Conventional Commits (`feat:`, `fix:`), with no co-author or "Generated with" lines.
