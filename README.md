@@ -76,8 +76,15 @@ Until the runner's map is saved here, a build has only the placeholder track: pu
 
 ## Roblox setup
 
-- **A community** owns the games, so keys and ownership don't hang on one person's account.
+- **A community** owns the games, so keys and ownership don't hang on one person's account: **Tokio App**.
 - **Two universes** in it, "Tokio" and its dev copy, each with the runner as its start place (later games become more places in them). Create each by publishing the place from Studio to the community once. Turn on free private servers.
+
+  | | Universe | Runner's place |
+  |---|---|---|
+  | Tokio | `10779578237` | `130955043634714` |
+  | Tokio (dev) | `10779578379` | `123909966703038` |
+
+  Tokio's `ROBLOX_PLACE_IDS` and the relay's `ROBLOX_UNIVERSE_ID` hold the same numbers.
 - **Three community API keys** (Creator Dashboard → Open Cloud → API Keys, owned by the community):
   - the prod relay's: `universe-messaging-service:publish` and `memory-store.sorted-map:read` and `:write`, on the prod universe only
   - the dev relay's: the same, on the dev universe only
