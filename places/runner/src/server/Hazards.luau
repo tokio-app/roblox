@@ -1,11 +1,14 @@
 --!strict
 -- Runs the map's moving and hazard parts in a game, found by their `Hazard` attribute (Build.luau
 -- sets them; a map saved from Studio keeps them): platforms that move, swinging blades, sweeper
--- bars, crumbling tiles, lava and creeks, cacti that bounce you and sliding sand.
+-- bars, crumbling tiles, lava and creeks, cacti that bounce you and sliding sand, rolling boulders
+-- and barrels, cannonballs, laser gates, bounce pads and caramel.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+
+local Tokio = require(game:GetService("ServerScriptService"):WaitForChild("Tokio")) :: any
 
 local Hazards = {}
 
@@ -15,6 +18,20 @@ export type Hooks = {
 }
 
 type Swinging = { parts: { { part: BasePart, offset: CFrame } }, blade: BasePart?, model: Model }
+-- Rollers and cannonballs (Build.luau's `shuttle`) and laser gates.
+type Shuttle = {
+	from: Vector3,
+	to: Vector3,
+	period: number,
+	move: number,
+	phase: number,
+	push: Vector3,
+	roll: number?,
+	parts: { { part: BasePart, offset: CFrame, shown: number } },
+	body: BasePart?,
+	shown: boolean,
+}
+type Laser = { zone: BasePart, beams: { BasePart }, period: number, on: number, warn: number, phase: number, look: number }
 
 local COOLDOWN = 0.8
 
@@ -51,6 +68,8 @@ function Hazards.start(track: Instance, hooks: Hooks)
 	local movers: { { part: BasePart, origin: CFrame, axis: Vector3, travel: number, period: number, phase: number } } = {}
 	local swings: { Swinging } = {}
 	local sweepers: { Swinging } = {}
+	local shuttles: { Shuttle } = {}
+	local lasers: { Laser } = {}
 
 	-- Every part but `center` turns with `frame`; the one named `hit` knocks players.
 	local function swinging(model: Model, center: BasePart, frame: CFrame, hit: string): Swinging
@@ -127,6 +146,65 @@ function Hazards.start(track: Instance, hooks: Hooks)
 					end)
 				end)
 			end)
+		elseif kind == "bounce" and d:IsA("BasePart") then
+			d.Touched:Connect(function(hit)
+				local player = playerOf(hit)
+				if player and ready(d, player) then
+					hooks.push(player, Vector3.new(0, tonumber(d:GetAttribute("Launch")) or 90, 0))
+				end
+			end)
+		elseif kind == "sticky" and d:IsA("BasePart") then
+			d.Touched:Connect(function(hit)
+				local player = playerOf(hit)
+				if player and ready(d, player) then
+					Tokio.effect(player, "caramel", 1, { walk = 0.5 }) -- each touch keeps it on a second more
+				end
+			end)
+		elseif kind == "shuttle" and d:IsA("Model") then
+			local from, to, push = d:GetAttribute("From"), d:GetAttribute("To"), d:GetAttribute("Push")
+			if typeof(from) == "Vector3" and typeof(to) == "Vector3" then
+				local s: Shuttle = {
+					from = from,
+					to = to,
+					period = tonumber(d:GetAttribute("Period")) or 3,
+					move = tonumber(d:GetAttribute("Move")) or 1,
+					phase = tonumber(d:GetAttribute("Phase")) or 0,
+					push = if typeof(push) == "Vector3" then push else Vector3.new(0, 30, 42),
+					roll = tonumber(d:GetAttribute("Roll")),
+					parts = {},
+					body = nil,
+					shown = true,
+				}
+				local start = CFrame.new(from)
+				for _, p in d:GetDescendants() do
+					if p:IsA("BasePart") then
+						table.insert(s.parts, { part = p, offset = start:ToObjectSpace(p.CFrame), shown = p.Transparency })
+						if p.Name == "Body" then
+							s.body = p
+						end
+					end
+				end
+				table.insert(shuttles, s)
+			end
+		elseif kind == "laser" and d:IsA("Model") then
+			local zone = d:FindFirstChild("Zone")
+			if zone and zone:IsA("BasePart") then
+				local beams = {}
+				for _, p in d:GetChildren() do
+					if p.Name == "Beam" and p:IsA("BasePart") then
+						table.insert(beams, p)
+					end
+				end
+				table.insert(lasers, {
+					zone = zone,
+					beams = beams,
+					period = tonumber(d:GetAttribute("Period")) or 2.4,
+					on = tonumber(d:GetAttribute("On")) or 1,
+					warn = tonumber(d:GetAttribute("Warn")) or 0.6,
+					phase = tonumber(d:GetAttribute("Phase")) or 0,
+					look = -1,
+				})
+			end
 		end
 	end
 
@@ -185,6 +263,65 @@ function Hazards.start(track: Instance, hooks: Hooks)
 						away = Vector3.new(away.X, 0, away.Z)
 						away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
 						hooks.push(player, away * 30 + Vector3.new(0, 32, 0))
+					end
+				end
+			end
+		end
+	end)
+
+	-- Rollers and cannonballs on their way, and laser gates on, blinking or off.
+	RunService.Heartbeat:Connect(function()
+		if #shuttles == 0 and #lasers == 0 then
+			return
+		end
+		local t = os.clock()
+		local players = roots()
+		for _, s in shuttles do
+			local k = (t / s.period + s.phase) % 1
+			local shown = k < s.move
+			if shown ~= s.shown then
+				s.shown = shown
+				for _, p in s.parts do
+					p.part.Transparency = if shown then p.shown else 1
+				end
+			end
+			if not shown then
+				continue
+			end
+			local at = s.from:Lerp(s.to, k / s.move)
+			local frame = CFrame.new(at)
+			local roll = s.roll
+			if roll then
+				-- Rolling on the ground: turning about the axis across its way.
+				frame *= CFrame.fromAxisAngle(Vector3.yAxis:Cross((s.to - s.from).Unit), (at - s.from).Magnitude / roll)
+			end
+			for _, p in s.parts do
+				p.part.CFrame = frame * p.offset
+			end
+			local body = s.body
+			if body then
+				for player, root in players do
+					if touching(body, root) and ready(body, player) then
+						hooks.push(player, s.push)
+					end
+				end
+			end
+		end
+		for _, l in lasers do
+			local k = ((t / l.period + l.phase) % 1) * l.period -- seconds into its round
+			local on = k < l.on
+			local look = if on then 0 elseif k > l.period - l.warn then (if math.floor(t * 8) % 2 == 0 then 0.2 else 0.85) else 0.9
+			if look ~= l.look then
+				l.look = look
+				for _, b in l.beams do
+					b.Transparency = look
+				end
+			end
+			-- A tenth of a second's grace once they light, for what the server sees late.
+			if on and k > 0.1 then
+				for player, root in players do
+					if touching(l.zone, root) and ready(l.zone, player) then
+						hooks.die(player)
 					end
 				end
 			end

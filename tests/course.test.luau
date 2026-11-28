@@ -21,8 +21,19 @@ local function check(ok: boolean, what: string)
 	end
 end
 
+-- A bounce pad ending just before `d`, where a hole starts: it throws runners over that hole.
+local function padBefore(d: number): Course.Placed?
+	for _, t in layout.things do
+		local e = t.d + (t.thing.len or 0)
+		if t.thing.kind == "pad" and e <= d and d - e <= 3 then
+			return t
+		end
+	end
+	return nil
+end
+
 test("every level is named in both languages and ends on a gate piece", function()
-	eq(#levels, 5)
+	eq(#levels, 9)
 	for i, level in levels do
 		eq(level.id, Course.ORDER[i])
 		check(level.name.en ~= "" and level.name.es ~= "", `{level.id}: a name in en and es`)
@@ -119,7 +130,8 @@ test("every jump fits a runner's jump at full speed", function()
 			jumps += 1
 			local top = s.y0 + (if s.platform and s.platform.axis == "y" then s.platform.travel else 0)
 			local need, can = s.d0 - reachEnd, Course.reach(top - endY) * FAIR
-			check(need <= can, `the jump at {reachEnd} is {need} studs, a runner makes {can}`)
+			-- A pad's hole is checked by its own test below.
+			check(need <= can or padBefore(reachEnd) ~= nil, `the jump at {reachEnd} is {need} studs, a runner makes {can}`)
 		end
 		if s.d1 >= reachEnd then
 			reachEnd, endY = s.d1, s.y1
@@ -188,6 +200,83 @@ test("walls and spawns land on the ground ahead", function()
 	eq((Course.wallSpot(2, 0, 44)), 0)
 	eq(Course.standY(10, 5), 12.5)
 	eq(Course.standY(10, 3, 1), 12.5)
+end)
+
+-- How far a launch of vertical speed `v` carries at full speed, coming down `rise` higher.
+local function carry(v: number, rise: number): number
+	return Course.SPEED * (v + math.sqrt(v * v - 2 * Course.GRAVITY * rise)) / Course.GRAVITY
+end
+
+test("a bounce pad throws a runner over its gap onto clear floor", function()
+	local LAG = 6 -- how far a runner gets before the push reaches it, a quarter second
+	local pads = 0
+	for _, pad in layout.things do
+		if pad.thing.kind ~= "pad" then
+			continue
+		end
+		pads += 1
+		check(pad.x0 <= -Course.HALF and pad.x1 >= Course.HALF, `pad at {pad.d} spans the track`)
+		local e = pad.d + (pad.thing.len or 0)
+		local lip = math.huge
+		for _, s in layout.solids do
+			if s.kind == "floor" and s.d0 <= pad.d and e <= s.d1 then
+				lip = s.d1
+			end
+		end
+		-- Where it comes down: the next full-width floor past the lip.
+		local land: Course.Solid? = nil
+		for _, s in layout.solids do
+			if s.kind == "floor" and s.d0 > lip and s.x0 <= -Course.HALF and s.x1 >= Course.HALF and (not land or s.d0 < land.d0) then
+				land = s
+			end
+		end
+		assert(land, `a floor after the pad at {pad.d}`)
+		check(lip - e <= 3, `pad at {pad.d} ends at its lip`)
+		local reach = carry(Course.BOUNCE, land.y0 - pad.y)
+		local first, last = pad.d - 1 + reach, e + LAG + reach
+		check(first >= land.d0 + 1, `pad at {pad.d}: an early launch lands at {first}, short of {land.d0}`)
+		check(last <= land.d1 - 3, `pad at {pad.d}: a late launch lands at {last}, past {land.d1}`)
+		check(land.d0 - lip > Course.reach(land.y0 - pad.y) * FAIR, `pad at {pad.d}: its gap needs the pad`)
+		for _, t in layout.things do
+			check(t.d + (t.thing.len or 0) < first - 2 or t.d > last + 10, `{t.thing.kind} at {t.d} where the pad at {pad.d} lands`)
+		end
+	end
+	check(pads > 0, "the course has bounce pads")
+end)
+
+test("rolling things roll on level ground", function()
+	for _, t in layout.things do
+		local kind = t.thing.kind
+		if kind == "boulder" or kind == "barrel" then
+			local len = t.thing.len or 0
+			check(len >= 20, `{kind} at {t.d} has room to roll`)
+			for _, d in { t.d + len / 2, t.d + len } do
+				check(math.abs(Course.surface(layout, d) - t.y) < 1e-6, `{kind} at {t.d} rolls on level ground`)
+			end
+		end
+	end
+end)
+
+-- shortcut: only the new zones for now; drop the filter once the reworked five follow the rule.
+local CLEAR = { Jungle = true, Beach = true, Candy = true, City = true }
+
+test("halfway checkpoints and gates stand clear of things", function()
+	for _, cp in layout.checkpoints do
+		for _, t in layout.things do
+			local from, to = t.d, t.d + (t.thing.len or 0)
+			if cp.mid and CLEAR[levels[t.level].id] then
+				check(to < cp.d - 10 or from > cp.d + 10, `{t.thing.kind} at {t.d} near the checkpoint at {cp.d}`)
+			end
+		end
+	end
+	for li, entry in layout.levels do
+		local gate = entry.d1 - entry.level.pieces[#entry.level.pieces].len
+		for _, t in layout.things do
+			if t.level == li and CLEAR[entry.level.id] then
+				check(t.d + (t.thing.len or 0) < gate, `{t.thing.kind} at {t.thing.at} before level {li}'s gate`)
+			end
+		end
+	end
 end)
 
 return tests

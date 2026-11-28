@@ -3,7 +3,7 @@
 Roblox games that [Tokio](https://tokio.ialfaro.com), the desktop app, drives from a LIVE: gifts, chat and likes on TikTok, Twitch, YouTube and Kick become spawns, effects and each game's own events. Tokio sends them through its relay and Roblox's Open Cloud; [PROTOCOL.md](PROTOCOL.md) is the contract.
 
 - `kit/`: the Luau kit every game builds in: it takes Tokio's messages, plays their steps on the streamer's character, writes the heartbeat Tokio reads, and runs the **Pair with Tokio** panel.
-- `places/runner/`: the first game, a runner through five levels (meadow, desert canyon, snowy peaks, volcano, sky islands). Gifts add obstacles and boosts on the way to the finish.
+- `places/runner/`: the first game, a runner through nine levels (meadow, jungle ruins, desert canyon, pirate beach, snowy peaks, candy land, volcano, neon city, sky islands). Gifts add obstacles and boosts on the way to the finish.
 
 ## Tools
 

@@ -7,7 +7,8 @@
 
 local Course = {}
 
-Course.ORDER = { "Meadow", "Canyon", "Peaks", "Volcano", "Sky" } -- modules in Levels/
+-- Modules in Levels/, easiest first.
+Course.ORDER = { "Meadow", "Jungle", "Canyon", "Beach", "Peaks", "Candy", "Volcano", "City", "Sky" }
 Course.LANES = { -12, 0, 12 } -- each lane's X
 Course.LANE_WIDTH = 12
 Course.HALF = 18 -- the track's half width
@@ -22,7 +23,24 @@ Course.DIE = 40
 Course.OUT = Course.HALF + 2 -- this far off the center line, past the curbs and rails: death too
 -- How tall the things you jump stand over the floor (the map builds them this tall). A jump
 -- lifts the feet JUMP studs, so each stays well under it.
-Course.TALL = ({ hurdle = 3, wall = 4.5, fence = 3.5, rocks = 4, icewall = 4, sweeper = 2.6, lava = 0.4 } :: { [string]: number })
+Course.TALL = ({
+	hurdle = 3,
+	wall = 4.5,
+	fence = 3.5,
+	rocks = 4,
+	icewall = 4,
+	sweeper = 2.6,
+	lava = 0.4,
+	log = 3,
+	ruin = 4,
+	crate = 4,
+	wafer = 4,
+	cane = 2.6,
+	vent = 4,
+	pipe = 3,
+} :: { [string]: number })
+-- A bounce pad's launch: the vertical speed it gives (a jump gives about 53).
+Course.BOUNCE = 90
 
 export type Text = { en: string, es: string }
 
