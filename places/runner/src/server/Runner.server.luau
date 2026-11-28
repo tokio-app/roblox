@@ -1,8 +1,11 @@
 --!strict
--- The runner: five levels to the finish; each level's gate keeps your place, and falls, lava and
--- respawns send you back to the last one. Tokio's gifts add obstacles and boosts through the kit
--- and the events below.
+-- The runner: levels to the finish line, with a checkpoint halfway through each and at its gate.
+-- Checkpoints count once you pass them, on the ground or in the air. Falls, lava and leaving the
+-- track kill, and you respawn at the last checkpoint. The finish counts a win (kept in a
+-- DataStore), sets off fireworks and, a few seconds later, starts the run over. Tokio's gifts add
+-- obstacles and boosts through the kit and the events below.
 
+local DataStoreService = game:GetService("DataStoreService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,13 +26,36 @@ local start = track:FindFirstChild("Start") :: BasePart
 local checkpoints = track:FindFirstChild("Checkpoints") :: Instance
 local finish = track:FindFirstChild("Finish") :: BasePart
 
-type State = { reached: number, finished: boolean, startedAt: number?, sentBack: number, dying: boolean }
+local CELEBRATE = 6 -- seconds of fireworks at the finish before the run starts over
+-- Stuck this far under the course line for 1.5 s (a pit shallower than Course.DIE) ends the fall too.
+local PIT = 12
+
+-- Each checkpoint's distance along the run, in order, and the finish's.
+local marks: { number } = {}
+for _, cp in checkpoints:GetChildren() do
+	local n = tonumber(cp.Name)
+	if n and cp:IsA("BasePart") then
+		marks[n] = -cp.Position.Z
+	end
+end
+local finishAt = -finish.Position.Z
+
+type State = {
+	reached: number,
+	finished: boolean,
+	startedAt: number?,
+	sentBack: number,
+	dying: boolean,
+	under: number?, -- since when they've been more than PIT under the course line
+	loaded: boolean, -- their wins came from the DataStore: only then are they saved
+	dirty: boolean, -- wins changed since the last save
+}
 local states: { [Player]: State } = {}
 
 Players.RespawnTime = 1.5
 
--- To the client: ("start", serverTime), ("gate", n), ("finish", seconds?), ("reset").
--- From it: ("again") after the finish.
+-- To the client: ("start", serverTime), ("gate", n), ("finish", seconds?, wins, celebrateSeconds),
+-- ("reset"); to every client: ("fireworks", position).
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Run"
 remote.Parent = shared
@@ -41,7 +67,16 @@ walls.Parent = workspace
 local function state(player: Player): State
 	local s = states[player]
 	if not s then
-		s = { reached = 0, finished = false, startedAt = nil :: number?, sentBack = 0, dying = false }
+		s = {
+			reached = 0,
+			finished = false,
+			startedAt = nil :: number?,
+			sentBack = 0,
+			dying = false,
+			under = nil :: number?,
+			loaded = false,
+			dirty = false,
+		}
 		states[player] = s
 	end
 	return s
@@ -89,48 +124,111 @@ local function die(player: Player, after: number?)
 	end)
 end
 
-local function onTouch(part: BasePart, fn: (Player) -> ())
-	part.Touched:Connect(function(hit)
-		local player = Players:GetPlayerFromCharacter(hit.Parent)
-		if player then
-			fn(player)
+-- Wins: the leaderboard's "Wins", kept per player in a DataStore. They load once on join, and
+-- nothing is saved until they have, so a failed load never overwrites what's stored.
+local store = DataStoreService:GetDataStore("RunnerWins")
+
+local function winsOf(player: Player): IntValue?
+	local stats = player:FindFirstChild("leaderstats")
+	local count = stats and stats:FindFirstChild("Wins")
+	return if count and count:IsA("IntValue") then count else nil
+end
+
+local function addWins(player: Player, delta: number)
+	local count = winsOf(player)
+	if count then
+		count.Value = math.max(0, count.Value + delta)
+		state(player).dirty = true
+	end
+end
+
+local function loadWins(player: Player, count: IntValue)
+	for try = 1, 3 do
+		local ok, stored = pcall(function()
+			return store:GetAsync(tostring(player.UserId))
+		end)
+		local s = states[player]
+		if not s then
+			return -- they left
+		end
+		if ok then
+			-- Wins counted while it loaded go on top.
+			count.Value = math.max(0, (tonumber(stored) or 0) + count.Value)
+			s.loaded = true
+			return
+		end
+		warn("[Runner] couldn't load wins:", stored)
+		task.wait(2 * try)
+	end
+end
+
+local function saveWins(player: Player)
+	local s, count = states[player], winsOf(player)
+	if not (s and s.loaded and s.dirty and count) then
+		return
+	end
+	s.dirty = false
+	local ok, err = pcall(function()
+		store:SetAsync(tostring(player.UserId), count.Value)
+	end)
+	if not ok then
+		s.dirty = true
+		warn("[Runner] couldn't save wins:", err)
+	end
+end
+
+-- Saved every 15 s when they changed (a key takes a write every 6 s at most), on leaving and on
+-- shutdown.
+task.spawn(function()
+	while true do
+		task.wait(15)
+		for _, player in Players:GetPlayers() do
+			task.spawn(saveWins, player)
+		end
+	end
+end)
+game:BindToClose(function()
+	local left = 0
+	for _, player in Players:GetPlayers() do
+		left += 1
+		task.spawn(function()
+			saveWins(player)
+			left -= 1
+		end)
+	end
+	local since = os.clock()
+	while left > 0 and os.clock() - since < 20 do
+		task.wait(0.1)
+	end
+end)
+
+-- The finish: a win, fireworks for everyone, and a few seconds later the run starts over.
+local function finishRun(player: Player)
+	local s = state(player)
+	s.finished = true
+	local seconds = if s.startedAt then workspace:GetServerTimeNow() - s.startedAt else nil
+	addWins(player, 1)
+	local count = winsOf(player)
+	remote:FireClient(player, "finish", seconds, if count then count.Value else 0, CELEBRATE)
+	-- Ahead of the line, where the runner's camera looks.
+	remote:FireAllClients("fireworks", finish.Position + AHEAD * 45)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed, humanoid.JumpHeight = 0, 0 -- celebrate at the line, not off the course's end
+	end
+	task.delay(CELEBRATE, function()
+		if states[player] == s and s.finished and player.Parent then
+			-- `dying` keeps the old character, still past every line, out of the checks until the
+			-- new one stands at the start (onCharacter clears it).
+			s.finished, s.reached, s.startedAt, s.dying = false, 0, nil, true
+			remote:FireClient(player, "reset")
+			player:LoadCharacter()
 		end
 	end)
 end
 
-for _, cp in checkpoints:GetChildren() do
-	local n = tonumber(cp.Name)
-	if n and cp:IsA("BasePart") then
-		onTouch(cp, function(player)
-			local s = state(player)
-			if not s.finished and s.reached < n then
-				s.reached = n
-				remote:FireClient(player, "gate", n)
-			end
-		end)
-	end
-end
-
-onTouch(finish, function(player)
-	local s = state(player)
-	if s.finished then
-		return
-	end
-	s.finished = true
-	local seconds = if s.startedAt then workspace:GetServerTimeNow() - s.startedAt else nil
-	remote:FireClient(player, "finish", seconds)
-end)
-
-remote.OnServerEvent:Connect(function(player, what)
-	local s = state(player)
-	if what == "again" and s.finished then
-		s.finished, s.reached, s.startedAt = false, 0, nil
-		sendBack(player)
-		remote:FireClient(player, "reset")
-	end
-end)
-
--- Falls, leaving the track (thrown over a rail, say) and the start line, a few times a second.
+-- Falls, leaving the track (thrown over a rail, say), checkpoints, the finish and the start line,
+-- a few times a second.
 task.spawn(function()
 	while true do
 		task.wait(0.15)
@@ -141,12 +239,24 @@ task.spawn(function()
 				continue
 			end
 			local d = -r.Position.Z
-			local out = r.Position.Y < Course.surface(layout, d) - Course.DIE or math.abs(r.Position.X) > Course.OUT
+			local under = Course.surface(layout, d) - r.Position.Y
+			s.under = if under > PIT then s.under or os.clock() else nil
+			local stuck = s.under ~= nil and os.clock() - s.under > 1.5
+			local out = under > Course.DIE or stuck or math.abs(r.Position.X) > Course.OUT
 			if generated and os.clock() - s.sentBack > 1 and out then
 				die(player)
-			elseif not s.startedAt and not s.finished and d > 0 then
-				s.startedAt = workspace:GetServerTimeNow()
-				remote:FireClient(player, "start", s.startedAt)
+			elseif not s.dying and not s.finished then
+				-- Passing a checkpoint's line counts, on the ground or in the air.
+				while marks[s.reached + 1] and d >= marks[s.reached + 1] do
+					s.reached += 1
+					remote:FireClient(player, "gate", s.reached)
+				end
+				if d >= finishAt then
+					finishRun(player)
+				elseif not s.startedAt and d > 0 then
+					s.startedAt = workspace:GetServerTimeNow()
+					remote:FireClient(player, "start", s.startedAt)
+				end
 			end
 		end
 	end
@@ -160,13 +270,20 @@ local function onCharacter(player: Player, character: Model)
 	character:WaitForChild("HumanoidRootPart")
 	task.defer(function()
 		local s = state(player)
-		s.sentBack, s.dying = os.clock(), false
+		s.sentBack, s.dying, s.under = os.clock(), false, nil
 		character:PivotTo(backTo(player))
 	end)
 end
 
 local function onPlayer(player: Player)
 	state(player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats" -- Roblox shows these on the player list
+	local count = Instance.new("IntValue")
+	count.Name = "Wins"
+	count.Parent = stats
+	stats.Parent = player
+	task.spawn(loadWins, player, count)
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
 	end)
@@ -179,6 +296,7 @@ for _, player in Players:GetPlayers() do
 	onPlayer(player)
 end
 Players.PlayerRemoving:Connect(function(player)
+	saveWins(player)
 	states[player] = nil
 end)
 
@@ -254,6 +372,14 @@ end)
 
 Tokio.event("checkpoint", { en = "Back to checkpoint", es = "Volver al punto de control" }, function(player: Player)
 	sendBack(player)
+end)
+
+Tokio.event("add_win", { en = "Add a win", es = "Sumar una victoria" }, function(player: Player)
+	addWins(player, 1)
+end)
+
+Tokio.event("remove_win", { en = "Remove a win", es = "Quitar una victoria" }, function(player: Player)
+	addWins(player, -1)
 end)
 
 Tokio.start()

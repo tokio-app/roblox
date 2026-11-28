@@ -1,7 +1,10 @@
 --!strict
--- The runner's screen: the level you're in and the run's time at the top left, a burst at each
--- gate, and at the finish your time with a button to run again. Each level tints the air.
+-- The runner's screen: the level you're in, the run's time and your wins at the top left, a burst
+-- at each checkpoint, and at the finish fireworks with your time and wins until the run starts
+-- over. Each level tints the air.
 
+local Debris = game:GetService("Debris")
+local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
@@ -18,11 +21,21 @@ local player = Players.LocalPlayer
 local layout = Course.compile(Levels)
 
 local TEXTS = {
-	en = { level = "Level %d · %s", finished = "Finished", again = "Run again" },
-	es = { level = "Nivel %d · %s", finished = "¡Llegaste!", again = "Correr otra vez" },
+	en = { level = "Level %d · %s", won = "You won!", win = "1 win", wins = "%d wins" },
+	es = { level = "Nivel %d · %s", won = "¡Ganaste!", win = "1 victoria", wins = "%d victorias" },
 }
 local lang = if string.sub(LocalizationService.RobloxLocaleId, 1, 2) == "es" then "es" else "en"
 local t = TEXTS[lang]
+
+local function winsText(n: number): string
+	return if n == 1 then t.win else string.format(t.wins, n)
+end
+
+-- Roblox's Reduce Motion setting, where this client has it.
+local calm = false
+pcall(function()
+	calm = (GuiService :: any).ReducedMotionEnabled == true
+end)
 
 local function make(className: string, props: { [string]: any }, children: { Instance }?): any
 	local i = Instance.new(className)
@@ -64,6 +77,15 @@ local timeLabel = make("TextLabel", {
 	TextColor3 = Theme.secondary,
 	Text = "0:00.0",
 })
+local winsLabel = make("TextLabel", {
+	LayoutOrder = 3,
+	AutomaticSize = Enum.AutomaticSize.XY,
+	BackgroundTransparency = 1,
+	FontFace = Theme.fontMedium,
+	TextSize = 18,
+	TextColor3 = Theme.paper,
+	Text = winsText(0),
+})
 local stroke = make("UIStroke", { Color = Theme.border, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 make("Frame", {
 	Name = "Hud",
@@ -83,69 +105,81 @@ make("Frame", {
 	}),
 	levelLabel,
 	timeLabel,
+	winsLabel,
 })
 
--- The finish: the time, and a button back to the start.
+-- The finish: the win, the run's time and your wins, over a bar that runs out when the run starts
+-- over.
 local finalTime = make("TextLabel", {
 	LayoutOrder = 2,
 	AutomaticSize = Enum.AutomaticSize.XY,
 	BackgroundTransparency = 1,
 	FontFace = Theme.fontMono,
-	TextSize = 40,
+	TextSize = 30,
+	TextColor3 = Theme.secondary,
+	Text = "",
+})
+local finalWins = make("TextLabel", {
+	LayoutOrder = 3,
+	AutomaticSize = Enum.AutomaticSize.XY,
+	BackgroundTransparency = 1,
+	FontFace = Theme.fontMedium,
+	TextSize = 20,
 	TextColor3 = Theme.paper,
 	Text = "",
 })
-local againButton = make("TextButton", {
-	LayoutOrder = 3,
-	AutoButtonColor = false,
-	Size = UDim2.fromOffset(0, 40),
-	AutomaticSize = Enum.AutomaticSize.X,
-	BackgroundColor3 = Theme.roseStrong,
-	FontFace = Theme.fontMedium,
-	TextSize = 18,
-	TextColor3 = Theme.paper,
-	Text = t.again,
-}, {
-	make("UICorner", { CornerRadius = Theme.radiusControl }),
-	make("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18) }),
-})
+local restartBar = make("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = Theme.rose,
+	BorderSizePixel = 0,
+}, { make("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+local finishScale = make("UIScale", { Scale = 1 })
 local finishPanel = make("Frame", {
 	Name = "Finish",
 	Visible = false,
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.42),
+	Position = UDim2.fromScale(0.5, 0.4),
 	AutomaticSize = Enum.AutomaticSize.XY,
 	BackgroundColor3 = Theme.panel,
 	Parent = gui,
 }, {
 	make("UICorner", { CornerRadius = Theme.radiusPanel }),
-	make("UIStroke", { Color = Theme.border, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
-	pad(28, 22),
+	make("UIStroke", { Color = Theme.rose, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+	finishScale,
+	pad(40, 26),
 	make("UIListLayout", {
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0, 12),
+		Padding = UDim.new(0, 8),
 	}),
 	make("TextLabel", {
 		LayoutOrder = 1,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
 		FontFace = Theme.fontTitle,
-		TextSize = 24,
-		TextColor3 = Theme.secondary,
-		Text = t.finished,
+		TextSize = 52,
+		TextColor3 = Theme.paper,
+		Text = t.won,
 	}),
 	finalTime,
-	againButton,
+	finalWins,
+	make("Frame", {
+		LayoutOrder = 4,
+		Size = UDim2.fromOffset(220, 4),
+		BackgroundColor3 = Theme.border,
+		BorderSizePixel = 0,
+	}, { make("UICorner", { CornerRadius = UDim.new(1, 0) }), restartBar }),
 })
-againButton.MouseEnter:Connect(function()
-	againButton.BackgroundColor3 = Theme.roseStrongHover
-end)
-againButton.MouseLeave:Connect(function()
-	againButton.BackgroundColor3 = Theme.roseStrong
-end)
-againButton.Activated:Connect(function()
-	remote:FireServer("again")
+
+-- Your wins, from the leaderboard; a change lights the count up for a moment.
+task.spawn(function()
+	local count = player:WaitForChild("leaderstats"):WaitForChild("Wins") :: IntValue
+	winsLabel.Text = winsText(count.Value)
+	count.Changed:Connect(function(value: number)
+		winsLabel.Text = winsText(value)
+		winsLabel.TextColor3 = Theme.rose
+		TweenService:Create(winsLabel, TweenInfo.new(1.2), { TextColor3 = Theme.paper }):Play()
+	end)
 end)
 
 local function clock(seconds: number): string
@@ -200,8 +234,8 @@ task.spawn(function()
 end)
 enter(1)
 
--- A burst of sparks over a gate, and a sound.
-local function burst(at: Vector3, big: boolean)
+-- A burst of sparks over a checkpoint. Silent: the sounds it played aren't in Roblox anymore.
+local function burst(at: Vector3)
 	local a = make("Attachment", { WorldPosition = at, Parent = workspace.Terrain })
 	local e = make("ParticleEmitter", {
 		Rate = 0,
@@ -215,17 +249,8 @@ local function burst(at: Vector3, big: boolean)
 		Color = ColorSequence.new(Theme.rose, Theme.paper),
 		Parent = a,
 	})
-	e:Emit(if big then 220 else 90)
-	local sound = make("Sound", {
-		SoundId = if big then "rbxasset://sounds/victory.wav" else "rbxasset://sounds/electronicpingshort.wav",
-		Volume = 0.6,
-		Parent = gui,
-	})
-	sound:Play()
-	task.delay(4, function()
-		a:Destroy()
-		sound:Destroy()
-	end)
+	e:Emit(90)
+	Debris:AddItem(a, 4)
 	-- The level label flashes rose.
 	stroke.Color = Theme.rose
 	stroke.Thickness = 2
@@ -235,29 +260,100 @@ local function burst(at: Vector3, big: boolean)
 	end)
 end
 
-local function gatePart(name: string): BasePart?
+local function checkpointPart(n: number): BasePart?
 	local track = workspace:FindFirstChild("Track")
-	local holder = if name == "Finish" then track else track and track:FindFirstChild("Checkpoints")
-	local p = holder and holder:FindFirstChild(name)
+	local holder = track and track:FindFirstChild("Checkpoints")
+	local p = holder and holder:FindFirstChild(tostring(n))
 	return if p and p:IsA("BasePart") then p else nil
 end
 
-remote.OnClientEvent:Connect(function(what: any, value: any)
+-- Fireworks over the finish, seen by everyone in the server: rockets that rise with a trail and
+-- burst into sparks, each with a pop.
+local BOOM = "rbxasset://sounds/impact_explosion_03.mp3" -- ships with Roblox
+local SPARKS = { Theme.rose, Theme.paper, Color3.fromRGB(255, 196, 28), Color3.fromRGB(80, 200, 255), Color3.fromRGB(170, 130, 255) }
+
+local function rocket(from: Vector3, to: Vector3, color: Color3)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false -- before CanQuery, which can only turn off once this is off
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Shape = Enum.PartType.Ball
+	p.Size = Vector3.one * 0.7
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.CFrame = CFrame.new(from)
+	make("Trail", {
+		Attachment0 = make("Attachment", { Position = Vector3.new(-0.25, 0, 0), Parent = p }),
+		Attachment1 = make("Attachment", { Position = Vector3.new(0.25, 0, 0), Parent = p }),
+		FaceCamera = true,
+		Lifetime = 0.45,
+		LightEmission = 1,
+		Color = ColorSequence.new(color),
+		Transparency = NumberSequence.new(0, 1),
+		Parent = p,
+	})
+	p.Parent = workspace
+	local fly = TweenService:Create(p, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.new(to) })
+	fly:Play()
+	fly.Completed:Wait()
+	p.Transparency = 1
+	Debris:AddItem(p, 0.5)
+
+	local spot = make("Attachment", { WorldPosition = to, Parent = workspace.Terrain })
+	make("ParticleEmitter", {
+		Rate = 0,
+		Lifetime = NumberRange.new(1.1, 1.8),
+		Speed = NumberRange.new(30, 46),
+		SpreadAngle = Vector2.new(180, 180),
+		Acceleration = Vector3.new(0, -12, 0),
+		Drag = 2,
+		LightEmission = 1,
+		-- Big sparks: small ones vanish against a daytime sky.
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 0) }),
+		Color = ColorSequence.new(color),
+		Parent = spot,
+	}):Emit(160)
+	local light = make("PointLight", { Color = color, Range = 40, Brightness = 4, Parent = spot })
+	TweenService:Create(light, TweenInfo.new(0.8), { Brightness = 0 }):Play()
+	make("Sound", { SoundId = BOOM, Volume = 0.35, PlaybackSpeed = 1.3 + math.random() * 0.5, Parent = spot }):Play()
+	Debris:AddItem(spot, 3)
+end
+
+local function fireworks(at: Vector3)
+	for i = 1, if calm then 3 else 9 do
+		task.delay((i - 1) * 0.3, function()
+			-- From below the course, bursting 16 to 32 studs over it: inside the runner's view.
+			local from = at + Vector3.new(math.random(-40, 40), -20, math.random(-8, 8)) -- wider than the panel
+			local to = from + Vector3.new(math.random(-5, 5), math.random(36, 52), math.random(-5, 5))
+			rocket(from, to, SPARKS[(i - 1) % #SPARKS + 1])
+		end)
+	end
+end
+
+remote.OnClientEvent:Connect(function(what: any, value: any, wins: any, seconds: any)
 	if what == "start" and type(value) == "number" then
 		startedAt, stoppedAt = value, nil
-	elseif what == "gate" then
-		local p = gatePart(tostring(value))
+	elseif what == "gate" and type(value) == "number" then
+		local p = checkpointPart(value)
 		if p then
-			burst(p.Position + Vector3.new(0, 10, 0), false)
+			burst(p.Position + Vector3.new(0, 10, 0))
 		end
 	elseif what == "finish" then
 		stoppedAt = workspace:GetServerTimeNow()
 		finalTime.Text = if type(value) == "number" then clock(value) else "–"
+		finalWins.Text = winsText(if type(wins) == "number" then wins else 0)
 		finishPanel.Visible = true
-		local p = gatePart("Finish")
-		if p then
-			burst(p.Position + Vector3.new(0, 10, 0), true)
+		restartBar.Size = UDim2.fromScale(1, 1)
+		local restartIn = if type(seconds) == "number" then seconds else 6
+		TweenService:Create(restartBar, TweenInfo.new(restartIn, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) }):Play()
+		if not calm then
+			finishScale.Scale = 0.85
+			TweenService:Create(finishScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		end
+	elseif what == "fireworks" and typeof(value) == "Vector3" then
+		fireworks(value)
 	elseif what == "reset" then
 		startedAt, stoppedAt = nil, nil
 		timeLabel.Text = clock(0)

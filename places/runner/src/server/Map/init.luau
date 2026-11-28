@@ -123,9 +123,44 @@ local function gate(spot: any, strip: string, stripParent: Instance, parent: Ins
 	end
 	return Build.part({
 		Name = strip,
-		Size = Vector3.new(Course.HALF * 2, 0.2, 4),
+		-- Thin and unlit: checkpoints count by distance, so it only marks the line, and a glowing
+		-- stripe right under the camera (at a respawn, or the finish) fills the screen's bottom.
+		Size = Vector3.new(Course.HALF * 2, 0.2, 1.2),
 		CFrame = CFrame.new(0, spot.y + 0.1, z),
-		Material = Enum.Material.Neon,
+		Material = Enum.Material.SmoothPlastic,
+		Color = Theme.rose,
+		CanCollide = false,
+		Parent = stripParent,
+	})
+end
+
+-- A halfway checkpoint, lighter than a gate: the same rose stripe, and a pole on each side with a
+-- flag that faces the runner.
+local function flag(spot: any, strip: string, stripParent: Instance, parent: Instance): Part
+	local z = -spot.d
+	for _, side in { -1, 1 } do
+		Build.part({
+			Name = "Pole",
+			Size = Vector3.new(0.8, 10, 0.8),
+			CFrame = CFrame.new(side * (Course.HALF + 2), spot.y + 5, z),
+			Material = Enum.Material.SmoothPlastic,
+			Color = Theme.panel,
+			Parent = parent,
+		})
+		Build.decor({
+			Name = "Flag",
+			Size = Vector3.new(3.6, 2.4, 0.2),
+			CFrame = CFrame.new(side * (Course.HALF + 2 - 2.2), spot.y + 8.6, z),
+			Material = Enum.Material.Neon,
+			Color = Theme.rose,
+			Parent = parent,
+		})
+	end
+	return Build.part({
+		Name = strip,
+		Size = Vector3.new(Course.HALF * 2, 0.2, 1.2),
+		CFrame = CFrame.new(0, spot.y + 0.1, z),
+		Material = Enum.Material.SmoothPlastic,
 		Color = Theme.rose,
 		CanCollide = false,
 		Parent = stripParent,
@@ -242,7 +277,11 @@ function Map.build(): Model
 		Parent = track,
 	})
 	for n, spot in course.checkpoints do
-		gate(spot, tostring(n), checkpoints, gates, false)
+		if spot.mid then
+			flag(spot, tostring(n), checkpoints, gates)
+		else
+			gate(spot, tostring(n), checkpoints, gates, false)
+		end
 	end
 	gate(course.finish, "Finish", track, gates, true)
 
