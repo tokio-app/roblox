@@ -21,6 +21,8 @@ return {
 		{ len = 40 }, -- the gate
 	},
 	things = {
+		{ kind = "rocks", at = 32, lanes = { 2 } },
+		{ kind = "lava", at = 82, lanes = { 1, 3 }, len = 12 },
 		{ kind = "sweeper", at = 108 },
 		{ kind = "lava", at = 300, lanes = { 2 }, len = 30 },
 		{ kind = "lava", at = 345, lanes = { 1, 3 }, len = 14 },
@@ -30,5 +32,5 @@ return {
 		{ kind = "lava", at = 625, lanes = { 3 }, len = 16 },
 		{ kind = "sweeper", at = 665 },
 	},
-	air = { color = { 120, 70, 60 }, decay = { 200, 80, 40 }, density = 0.42, tint = { 255, 225, 210 } },
+	air = { color = { 138, 62, 46 }, decay = { 222, 72, 30 }, density = 0.46, haze = 3, glare = 0.2, tint = { 255, 226, 210 } },
 }

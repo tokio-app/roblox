@@ -30,5 +30,5 @@ return {
 		{ kind = "rocks", at = 545, lanes = { 2 } },
 		{ kind = "hurdle", at = 630 },
 	},
-	air = { color = { 199, 214, 232 }, decay = { 106, 112, 125 }, density = 0.28, tint = { 255, 255, 255 } },
+	air = { color = { 236, 226, 204 }, decay = { 150, 138, 112 }, density = 0.26, haze = 1.2, glare = 0.3, tint = { 255, 247, 230 } },
 }

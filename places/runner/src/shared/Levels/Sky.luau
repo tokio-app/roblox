@@ -50,5 +50,5 @@ return {
 		{ kind = "sweeper", at = 355 },
 		{ kind = "sweeper", at = 480 },
 	},
-	air = { color = { 190, 214, 255 }, decay = { 140, 160, 230 }, density = 0.22, tint = { 240, 244, 255 } },
+	air = { color = { 202, 224, 255 }, decay = { 150, 176, 240 }, density = 0.2, haze = 0.4, glare = 0.5, tint = { 238, 244, 255 } },
 }

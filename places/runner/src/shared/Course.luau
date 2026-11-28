@@ -17,6 +17,9 @@ Course.SPEED = 24 -- the runner's WalkSpeed
 Course.JUMP = 7.2 -- its JumpHeight
 Course.GRAVITY = 196.2
 Course.FALL = 12 -- this far under the course: back to the last checkpoint
+-- How tall the things you jump stand over the floor (the map builds them this tall). A jump
+-- lifts the feet JUMP studs, so each stays well under it.
+Course.TALL = ({ hurdle = 3, wall = 4.5, fence = 3.5, rocks = 4, icewall = 4, sweeper = 2.6, lava = 0.4 } :: { [string]: number })
 
 export type Text = { en: string, es: string }
 
@@ -43,8 +46,8 @@ export type Level = {
 	name: Text,
 	pieces: { Piece },
 	things: { Thing },
-	-- The look on the client while in the level: atmosphere color, decay, density, tint.
-	air: { color: { number }, decay: { number }, density: number, tint: { number } },
+	-- The look on the client while in the level: the atmosphere and a tint over the screen.
+	air: { color: { number }, decay: { number }, density: number, haze: number, glare: number, tint: { number } },
 }
 
 export type Span = { d0: number, d1: number, y0: number, y1: number, piece: Piece, level: number }

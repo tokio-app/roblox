@@ -37,5 +37,5 @@ return {
 		{ kind = "swing", at = 812 },
 		{ kind = "snowman", at = 860, lanes = { 2 } },
 	},
-	air = { color = { 214, 228, 245 }, decay = { 150, 170, 200 }, density = 0.38, tint = { 236, 244, 255 } },
+	air = { color = { 218, 234, 252 }, decay = { 160, 188, 226 }, density = 0.3, haze = 0.5, glare = 0.4, tint = { 232, 243, 255 } },
 }

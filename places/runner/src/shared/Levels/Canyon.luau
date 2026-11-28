@@ -38,5 +38,5 @@ return {
 		{ kind = "rocks", at = 690, lanes = { 1, 2 } },
 		{ kind = "wall", at = 730, lanes = { 1, 3 } },
 	},
-	air = { color = { 232, 196, 150 }, decay = { 176, 120, 74 }, density = 0.33, tint = { 255, 240, 222 } },
+	air = { color = { 242, 198, 144 }, decay = { 196, 118, 64 }, density = 0.38, haze = 2.6, glare = 0.8, tint = { 255, 234, 206 } },
 }

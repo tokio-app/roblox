@@ -118,6 +118,25 @@ test("every jump fits a runner's jump at full speed", function()
 	check(reachEnd >= layout.finish.d, "solid ground to the finish")
 end)
 
+test("everything to jump over clears with room under a runner's jump", function()
+	for _, t in layout.things do
+		local tall = Course.TALL[t.thing.kind]
+		if tall then
+			check(tall <= Course.JUMP - 2.5, `{t.thing.kind} is {tall} studs tall`)
+		end
+	end
+	check(Course.TALL.wall >= 4 and Course.TALL.hurdle >= 2.5, "big enough to read on a stream")
+end)
+
+test("every level has its own air", function()
+	for _, level in levels do
+		local air = level.air
+		check(#air.color == 3 and #air.decay == 3 and #air.tint == 3, `{level.id}: colors`)
+		check(air.density > 0 and air.density < 0.6, `{level.id}: density {air.density}`)
+		check(air.haze >= 0 and air.haze <= 10 and air.glare >= 0 and air.glare <= 10, `{level.id}: haze and glare`)
+	end
+end)
+
 test("level lookup by distance", function()
 	eq(Course.levelAt(layout, -1000), 1)
 	eq(Course.levelAt(layout, 0), 1)
