@@ -61,7 +61,7 @@ return {
 			local w, len = (C.HALF + 1.8) * 2, b - a
 			B.decor({
 				Name = "Tower",
-				Size = Vector3.new(w, top - street, len),
+				Size = Vector3.new(w, top - street, len - 0.2), -- behind the rooftop's ends: equal faces flicker
 				CFrame = CFrame.new(0, (top + street) / 2, -(a + b) / 2),
 				Material = M.Concrete,
 				Color = TOWER,
@@ -94,7 +94,7 @@ return {
 			if drift then
 				-- Clear of the lips, under which the course's own stripes sit.
 				local cf, len = B.along(cx, s.d0 + 1.5, s.y0, s.d1 - 1.5, s.y1)
-				B.decor({ Name = "Belt", Size = Vector3.new(s.x1 - s.x0, 0.3, len), CFrame = cf * CFrame.new(0, 0.09, 0), Material = M.DiamondPlate, Color = Color3.fromRGB(44, 44, 54), Parent = ctx.parent })
+				B.decor({ Name = "Belt", Size = Vector3.new(s.x1 - s.x0 - 0.2, 0.3, len), CFrame = cf * CFrame.new(0, 0.09, 0), Material = M.DiamondPlate, Color = Color3.fromRGB(44, 44, 54), Parent = ctx.parent })
 				local dir = math.sign(drift)
 				for d = s.d0 + 6, s.d1 - 6, 12 do
 					for _, x in C.LANES do
@@ -143,7 +143,7 @@ return {
 				local sign = CFrame.new(x, top - 14, -(d - deep / 2) + 0.6)
 				B.decor({ Name = "Sign", Size = Vector3.new(w * 0.7, 7, 0.6), CFrame = sign, Material = M.SmoothPlastic, Color = Color3.fromRGB(16, 16, 22), Parent = ctx.parent })
 				for _, dy in { -3.1, 3.1 } do
-					B.decor({ Name = "SignGlow", Size = Vector3.new(w * 0.7, 0.5, 0.7), CFrame = sign * CFrame.new(0, dy, 0), Material = Enum.Material.Neon, Color = color, Parent = ctx.parent })
+					B.decor({ Name = "SignGlow", Size = Vector3.new(w * 0.7 - 0.2, 0.5, 0.7), CFrame = sign * CFrame.new(0, dy, 0), Material = Enum.Material.Neon, Color = color, Parent = ctx.parent })
 				end
 				B.decor({ Name = "SignGlow", Size = Vector3.new(w * 0.4, 1.4, 0.7), CFrame = sign, Material = Enum.Material.Neon, Color = color, Parent = ctx.parent })
 			end

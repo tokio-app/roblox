@@ -171,7 +171,7 @@ local function strip(s: any, x: number, width: number, lift: number, color: Colo
 	local cf, len = Build.along(x, s.d0, s.y0, s.d1, s.y1)
 	Build.decor({
 		Name = name,
-		Size = Vector3.new(width, 0.1, len),
+		Size = Vector3.new(width, 0.1, len - 0.1), -- short of the ends: neighbours overlapped at slope changes
 		CFrame = cf * CFrame.new(0, lift, 0),
 		Material = material,
 		Color = color,
@@ -181,7 +181,9 @@ end
 
 -- A solid of the course: floor slabs, crumbling tiles and moving platforms. A floor's look
 -- may give `line` (the marks between lanes) and `edge` (a curb along the track's sides).
-function Build.solid(s: any, look: Look, parent: Instance): Part
+-- `wide` widens it by 0.12: neighbours alternate, so their sides never share a plane where they
+-- overlap at a change of slope (equal faces flicker).
+function Build.solid(s: any, look: Look, parent: Instance, wide: boolean?): Part
 	local piece = s.piece
 	-- A bridge is a deck of planks, thin over the drop under it.
 	local thick = if s.kind == "tile" then 1.5 elseif piece.width then 1.4 elseif s.kind == "floor" then 6 else 3
@@ -189,7 +191,7 @@ function Build.solid(s: any, look: Look, parent: Instance): Part
 	local p = Build.part({
 		Name = if s.kind == "floor" then "Floor" elseif s.kind == "tile" then "Tile" else "Platform",
 		-- Exactly its length: tops meet flush at every seam, where overlapping ends flicker.
-		Size = Vector3.new(s.x1 - s.x0, thick, len),
+		Size = Vector3.new(s.x1 - s.x0 + (if wide then 0.12 else 0), thick, len), -- its curbs move out as much
 		CFrame = cf * CFrame.new(0, -thick / 2, 0),
 		Material = look.material,
 		Color = look.color,
@@ -223,7 +225,8 @@ function Build.solid(s: any, look: Look, parent: Instance): Part
 			for _, x in { s.x0, s.x1 } do
 				if math.abs(x) >= Course.HALF - 1e-6 then
 					local side = math.sign(x)
-					local ecf, elen = Build.along(x + side * 1.2, s.d0, s.y0, s.d1, s.y1)
+					-- Against the slab's side, never into it: a curb's end overlapping the slab's flickers.
+					local ecf, elen = Build.along(x + side * (if wide then 1.26 else 1.2), s.d0, s.y0, s.d1, s.y1)
 					Build.decor({
 						Name = "Edge",
 						Size = Vector3.new(2.4, 1.4, elen),
@@ -239,9 +242,9 @@ function Build.solid(s: any, look: Look, parent: Instance): Part
 	if piece.width and s.kind == "floor" then
 		-- Beams under its edges, and a post at each corner.
 		for _, side in { -1, 1 } do
-			local x = side * ((s.x1 - s.x0) / 2 - 0.4)
+			local x = side * ((s.x1 - s.x0) / 2 - 0.5)
 			local wood = Color3.fromRGB(92, 64, 42)
-			Build.decor({ Name = "Beam", Size = Vector3.new(0.8, 1.2, len), CFrame = cf * CFrame.new(x, -1.8, 0), Material = Enum.Material.Wood, Color = wood, Parent = parent })
+			Build.decor({ Name = "Beam", Size = Vector3.new(0.8, 1.2, len - 0.2), CFrame = cf * CFrame.new(x, -1.8, 0), Material = Enum.Material.Wood, Color = wood, Parent = parent })
 			for _, e in { -1, 1 } do
 				local at = cf * CFrame.new(x, 0.4, e * (len / 2 - 0.4))
 				Build.decor({ Name = "Post", Size = Vector3.new(0.7, 3.6, 0.7), CFrame = at, Material = Enum.Material.Wood, Color = wood, Parent = parent })
@@ -276,7 +279,7 @@ function Build.lip(s: any, d: number, parent: Instance)
 	local cf, len = Build.along((s.x0 + s.x1) / 2, d - 0.6, y(d - 0.6), d + 0.6, y(d + 0.6))
 	Build.decor({
 		Name = "Lip",
-		Size = Vector3.new(s.x1 - s.x0, 0.1, len),
+		Size = Vector3.new(s.x1 - s.x0 - 0.2, 0.1, len),
 		CFrame = cf * CFrame.new(0, 0.15, 0),
 		Material = NEON,
 		Color = HAZARD,
@@ -423,8 +426,9 @@ local function block(t: any, name: string, tall: number, material: Enum.Material
 	for _, side in { -1, 1 } do
 		Build.part({
 			Name = name .. "Pier",
-			Size = Vector3.new(1.4, body, thick + 0.6),
-			CFrame = on(t, cx + side * (w / 2 - 0.7), body / 2),
+			-- 0.1 past the wall's end and into the coping: equal faces flicker
+			Size = Vector3.new(1.6, body + 0.1, thick + 0.6),
+			CFrame = on(t, cx + side * (w / 2 - 0.7), (body + 0.1) / 2),
 			Material = material,
 			Color = cap,
 			Parent = parent,
@@ -549,8 +553,8 @@ local function saguaro(f: CFrame, s: number, arms: number, parent: Instance, bum
 		trunk:SetAttribute("Hazard", "bumper")
 	end
 	ball(make, f, Vector3.new(0, H - R, 0), R, props("Top", green))
-	for _, size in { Vector3.new(0.24 * s, H - R, R * 2 + 0.16), Vector3.new(R * 2 + 0.16, H - R, 0.24 * s) } do
-		Build.decor({ Name = "Ribs", Size = size, CFrame = f * CFrame.new(0, (H - R) / 2, 0), Material = M.SmoothPlastic, Color = rib, Parent = parent })
+	for _, size in { Vector3.new(0.24 * s, H - R - 0.1, R * 2 + 0.16), Vector3.new(R * 2 + 0.16, H - R - 0.1, 0.24 * s) } do
+		Build.decor({ Name = "Ribs", Size = size, CFrame = f * CFrame.new(0, (H - R - 0.1) / 2, 0), Material = M.SmoothPlastic, Color = rib, Parent = parent })
 	end
 	for i, side in { -1, 1 } do
 		if i > arms then
@@ -758,7 +762,7 @@ function THINGS.sweeper(t, parent)
 	for _, side in { -1, 1 } do
 		Build.decor({
 			Name = "Tip",
-			Size = Vector3.new(2, bar + 0.2, bar + 0.2),
+			Size = Vector3.new(2.2, bar + 0.2, bar + 0.2), -- past the bar's end: equal faces flicker
 			CFrame = CFrame.new(side * (Course.HALF - 2), t.y + TALL.sweeper - bar / 2, -t.d),
 			Material = M.SmoothPlastic,
 			Color = red,
@@ -775,7 +779,7 @@ function THINGS.lava(t, parent)
 	local f = on(t, cx, 0) * CFrame.new(0, 0, -len / 2)
 	local p = Build.part({
 		Name = "Lava",
-		Size = Vector3.new(w, TALL.lava, len),
+		Size = Vector3.new(w - 0.2, TALL.lava, len),
 		CFrame = f * CFrame.new(0, TALL.lava / 2 - 0.05, 0),
 		Material = NEON,
 		Color = Build.LAVA,
@@ -784,7 +788,8 @@ function THINGS.lava(t, parent)
 	})
 	p:SetAttribute("Hazard", "lava")
 	local crust = Color3.fromRGB(34, 30, 34)
-	for _, r in { { 0, len / 2 - 0.4, w, 0.8 }, { 0, -len / 2 + 0.4, w, 0.8 }, { w / 2 - 0.4, 0, 0.8, len }, { -w / 2 + 0.4, 0, 0.8, len } } do
+	-- A rim a little outside the lava and the floor's edges: equal faces flicker.
+	for _, r in { { 0, len / 2 - 0.3, w + 0.2, 0.8 }, { 0, -len / 2 + 0.3, w + 0.2, 0.8 }, { w / 2 - 0.3, 0, 0.8, len + 0.2 }, { -w / 2 + 0.3, 0, 0.8, len + 0.2 } } do
 		Build.decor({
 			Name = "Crust",
 			Size = Vector3.new(r[3], 0.5, r[4]),
@@ -1158,7 +1163,7 @@ function THINGS.swinglog(t, parent)
 	end
 	local at = CFrame.new(0, top - 13, -t.d) * FACING
 	Build.decor({ Name = "Blade", Shape = CYLINDER, Size = Vector3.new(7, 3.4, 3.4), CFrame = at, Material = M.Wood, Color = Color3.fromRGB(110, 80, 52), CastShadow = true, Parent = m })
-	for _, dx in { -3.3, 3.3 } do
+	for _, dx in { -3.4, 3.4 } do -- past the log's ends: equal faces flicker
 		Build.decor({ Name = "Edge", Shape = CYLINDER, Size = Vector3.new(0.4, 3.6, 3.6), CFrame = at * CFrame.new(dx, 0, 0), Material = NEON, Color = HAZARD, Parent = m })
 	end
 end
@@ -1390,7 +1395,7 @@ function THINGS.pipe(t, parent)
 			Build.decor({ Name = "Band", Shape = CYLINDER, Size = Vector3.new(1, d + 0.2, d + 0.2), CFrame = onThing(t, x + dx, h), Material = NEON, Color = HAZARD, Parent = parent })
 		end
 	end
-	for _, x in { t.x0 + 1, t.x1 - 1 } do
+	for _, x in { t.x0 + 1.1, t.x1 - 1.1 } do -- inside the pipe's ends: equal faces flicker
 		Build.decor({ Name = "Foot", Size = Vector3.new(1, h, 1.4), CFrame = onThing(t, x, h / 2), Material = M.Metal, Color = Color3.fromRGB(60, 62, 70), Parent = parent })
 	end
 end
@@ -1527,7 +1532,7 @@ function PROPS.palm(x, y, d, s, parent)
 		Build.decor({
 			Name = "Leaf",
 			Size = Vector3.new(1.8 * s, 0.3 * s, 9 * s),
-			CFrame = CFrame.new(top) * CFrame.Angles(0, k * math.pi / 3 + x % 1, 0) * CFrame.Angles(-0.4, 0, 0) * CFrame.new(0, 0, -4.3 * s),
+			CFrame = CFrame.new(top) * CFrame.Angles(0, k * math.pi / 3 + x % 1, 0) * CFrame.Angles(-0.4, 0, 0) * CFrame.new(0, 0, -4.6 * s), -- short of the crown: opposite leaves share a plane
 			Material = M.LeafyGrass,
 			Color = if k % 2 == 0 then Color3.fromRGB(70, 150, 60) else Color3.fromRGB(90, 168, 70),
 			CastShadow = true,
@@ -1573,7 +1578,7 @@ function PROPS.candycane(x, y, d, s, parent)
 		Build.decor({ Name = "Stripe", Shape = CYLINDER, Size = Vector3.new(0.9, 1.5, 1.5) * s, CFrame = CFrame.new(x, y + h * s, -d) * UPRIGHT, Material = M.SmoothPlastic, Color = red, Parent = parent })
 	end
 	Build.decor({ Name = "Hook", Size = Vector3.new(1.4, 1.4, 3.6) * s, CFrame = CFrame.new(x, y + 14.3 * s, -d - 1.1 * s), Material = M.SmoothPlastic, Color = red, Parent = parent })
-	Build.decor({ Name = "Tip", Size = Vector3.new(1.4, 2.6, 1.4) * s, CFrame = CFrame.new(x, y + 13.3 * s, -d - 2.9 * s), Material = M.SmoothPlastic, Color = white, Parent = parent })
+	Build.decor({ Name = "Tip", Size = Vector3.new(1.3, 2.6, 1.3) * s, CFrame = CFrame.new(x, y + 13.3 * s, -d - 2.9 * s), Material = M.SmoothPlastic, Color = white, Parent = parent })
 end
 
 -- A gumdrop sunk in the ground, for scenery.

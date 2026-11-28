@@ -117,7 +117,7 @@ local function gate(spot: any, strip: string, stripParent: Instance, parent: Ins
 	else
 		Build.decor({
 			Name = "Glow",
-			Size = Vector3.new(Course.HALF * 2 + 7, 0.5, 2.5),
+			Size = Vector3.new(Course.HALF * 2 + 6.6, 0.5, 2.5), -- shorter than the beam: equal faces flicker
 			CFrame = CFrame.new(0, spot.y + 15.5, z),
 			Material = Enum.Material.Neon,
 			Color = Theme.rose,
@@ -145,7 +145,7 @@ local function flag(spot: any, strip: string, stripParent: Instance, parent: Ins
 		Build.part({
 			Name = "Pole",
 			Size = Vector3.new(0.8, 10, 0.8),
-			CFrame = CFrame.new(side * (Course.HALF + 2), spot.y + 5, z),
+			CFrame = CFrame.new(side * (Course.HALF + 2.3), spot.y + 5, z), -- past the curb's outer face
 			Material = Enum.Material.SmoothPlastic,
 			Color = Theme.panel,
 			Parent = parent,
@@ -153,7 +153,7 @@ local function flag(spot: any, strip: string, stripParent: Instance, parent: Ins
 		Build.decor({
 			Name = "Flag",
 			Size = Vector3.new(3.6, 2.4, 0.2),
-			CFrame = CFrame.new(side * (Course.HALF + 2 - 2.2), spot.y + 8.6, z),
+			CFrame = CFrame.new(side * (Course.HALF + 2.3 - 2.2), spot.y + 8.6, z),
 			Material = Enum.Material.Neon,
 			Color = Theme.rose,
 			Parent = parent,
@@ -239,19 +239,19 @@ function Map.build(): Model
 			gapAt[s.d0], gapAt[s.d1] = true, true
 		end
 	end
-	for _, s in course.solids do
+	for i, s in course.solids do
 		local look = looks[s.level].floor
 		if s.piece.width then
 			look = { material = Enum.Material.WoodPlanks, color = Color3.fromRGB(150, 108, 70) }
 		end
-		Build.solid(s, look, floors)
+		Build.solid(s, look, floors, i % 2 == 0)
 		-- A stripe at each lip of a jump.
 		if s.kind == "floor" then
 			if gapAt[s.d1] then
-				Build.lip(s, s.d1 - 0.7, floors)
+				Build.lip(s, s.d1 - 0.8, floors)
 			end
 			if gapAt[s.d0] then
-				Build.lip(s, s.d0 + 0.7, floors)
+				Build.lip(s, s.d0 + 0.8, floors)
 			end
 		end
 	end
