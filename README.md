@@ -51,7 +51,7 @@ Open Cloud publishes reach only published servers, so Tokio itself can't reach a
 
 ### A place's models, tools and events
 
-- Models Tokio can spawn go in `ServerStorage.Tokio.Spawns`, tools it can give in `ServerStorage.Tokio.Tools`. Their names are what Tokio's Games page lists. Only our own models: nothing from the Creator Store.
+- Models Tokio can spawn go in `ServerStorage.Tokio.Spawns`, tools it can give in `ServerStorage.Tokio.Tools`. Their names are what Tokio's Games page lists. Assets follow AGENTS.md's rule: referenced by ID, listed in `ASSETS.md`, never with scripts.
 - Models made in Studio are saved with the place file. To keep one in git, right-click it → **Save to File** as `.rbxmx` into the place's `models/Spawns` or `models/Tools`.
 - A place's own events:
 

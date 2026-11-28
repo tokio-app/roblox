@@ -30,7 +30,7 @@ Rojo and Luau's CLI are pinned in `rokit.toml`; `.tools/` (git-ignored) holds th
 ## Rules
 
 - Every text that comes from Tokio goes through `TextService` before anyone sees it, as coming from the target player. Roblox removes games that skip it.
-- Only our own models, tools, maps, sounds and images: nothing from the Creator Store, for clean licensing.
+- Assets (the user's call): our own parts and terrain, Roblox's own assets (Studio templates, its packs, the verified Roblox account), Roblox's generation tools, and Creator Store models from trusted creators. Reference them by asset ID only and list every ID in `ASSETS.md` (what, source, creator); never commit a third-party asset file, since this repo is MIT and theirs aren't. Strip every script from a model before using it: free models are where Roblox backdoors hide. Nothing ripped from other games or copyrighted characters.
 - Nothing in a game links or points off Roblox. The pairing panel shows only its code.
 - Nothing is sold for TikTok gifts or any other off-Roblox payment.
 - Commits follow Conventional Commits (`feat:`, `fix:`), with no co-author or "Generated with" lines.
