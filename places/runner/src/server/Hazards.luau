@@ -10,7 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Hazards = {}
 
 export type Hooks = {
-	back: (Player) -> (), -- to the last checkpoint
+	die: (Player, number?) -> (), -- kills, after that many seconds if given; respawns at the checkpoint
 	push: (Player, Vector3) -> (),
 }
 
@@ -94,7 +94,8 @@ function Hazards.start(track: Instance, hooks: Hooks)
 			d.Touched:Connect(function(hit)
 				local player = playerOf(hit)
 				if player and ready(d, player) then
-					hooks.back(player)
+					-- Lava burns at once; water lets the splash show before you drown.
+					hooks.die(player, if kind == "water" then 0.8 else nil)
 				end
 			end)
 		elseif kind == "bumper" and d:IsA("BasePart") then

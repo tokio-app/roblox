@@ -41,14 +41,25 @@ test("levels run on end to end, each 30 to 60 s at full speed", function()
 	end
 end)
 
-test("checkpoints go strictly along the run, and the finish comes last", function()
-	eq(#layout.checkpoints, #levels - 1)
+test("checkpoints go along the run: one halfway through every level, one at every gate", function()
 	local last = Course.START
+	local halves, gates = {}, 0
 	for i, cp in layout.checkpoints do
 		check(cp.d > last, `checkpoint {i} after the one before`)
-		check(Course.levelAt(layout, cp.d) == i, `checkpoint {i} in level {i}`)
 		last = cp.d
+		local level = Course.levelAt(layout, cp.d)
+		if cp.mid then
+			check(halves[level] == nil, `one halfway checkpoint in level {level}`)
+			halves[level] = true
+		else
+			gates += 1
+			eq(level, gates, `gate {gates} ends level {gates}`)
+		end
 	end
+	for li = 1, #levels do
+		check(halves[li] == true, `level {li} has a halfway checkpoint`)
+	end
+	eq(gates, #levels - 1)
 	check(layout.finish.d > last, "the finish after the last checkpoint")
 	eq(Course.levelAt(layout, layout.finish.d), #levels)
 end)

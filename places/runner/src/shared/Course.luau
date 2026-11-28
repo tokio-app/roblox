@@ -16,8 +16,10 @@ Course.START = -10 -- the start pad
 Course.SPEED = 24 -- the runner's WalkSpeed
 Course.JUMP = 7.2 -- its JumpHeight
 Course.GRAVITY = 196.2
-Course.FALL = 12 -- this far under the course: back to the last checkpoint
-Course.OUT = Course.HALF + 2 -- this far off the center line, past the curbs and rails: back too
+-- A fall ends in death this far under the course, so the fall shows first. Nothing solid may stand
+-- under a gap above it, only water that drowns (a "water" hazard).
+Course.DIE = 40
+Course.OUT = Course.HALF + 2 -- this far off the center line, past the curbs and rails: death too
 -- How tall the things you jump stand over the floor (the map builds them this tall). A jump
 -- lifts the feet JUMP studs, so each stays well under it.
 Course.TALL = ({ hurdle = 3, wall = 4.5, fence = 3.5, rocks = 4, icewall = 4, sweeper = 2.6, lava = 0.4 } :: { [string]: number })
@@ -65,13 +67,13 @@ export type Solid = {
 	level: number,
 }
 export type Placed = { thing: Thing, level: number, d: number, y: number, x0: number, x1: number }
-export type Spot = { d: number, y: number }
+export type Spot = { d: number, y: number, mid: boolean? } -- `mid`: halfway through a level, not its gate
 export type Layout = {
 	levels: { { d0: number, d1: number, level: Level } },
 	spans: { Span },
 	solids: { Solid },
 	things: { Placed },
-	checkpoints: { Spot }, -- the end of every level but the last
+	checkpoints: { Spot }, -- along the run: every level's middle, and its end but the last one's
 	finish: Spot,
 	start: Spot,
 }
@@ -120,7 +122,7 @@ function Course.compile(levels: { Level }): Layout
 	}
 	local d, y = Course.ORIGIN, 0
 	for li, level in levels do
-		local d0 = d
+		local d0, first = d, #layout.spans + 1
 		for _, p in level.pieces do
 			local rise = p.rise or 0
 			local span: Span = { d0 = d, d1 = d + p.len, y0 = y, y1 = y + rise, piece = p, level = li }
@@ -161,9 +163,26 @@ function Course.compile(levels: { Level }): Layout
 			d, y = span.d1, span.y1
 		end
 		table.insert(layout.levels, { d0 = d0, d1 = d, level = level })
+		-- Halfway: the middle of the plain, flat, full-width floor piece nearest the level's middle,
+		-- within its middle third (a test holds every level to having one).
+		local mid, near = (d0 + d) / 2, (d - d0) / 6
+		local half: Spot? = nil
+		for i = first, #layout.spans - 1 do -- the last piece is the gate's
+			local s = layout.spans[i]
+			local p = s.piece
+			local plain = (p.kind or "floor") == "floor" and not p.lanes and not p.width and not p.ice and not p.drift
+			local c = (s.d0 + s.d1) / 2
+			if plain and (p.rise or 0) == 0 and p.len >= 24 and math.abs(c - mid) <= near then
+				local spot: Spot = { d = c, y = s.y0, mid = true }
+				near, half = math.abs(c - mid), spot
+			end
+		end
+		if half then
+			table.insert(layout.checkpoints, half)
+		end
 		-- The gate stands in the middle of the level's last piece.
 		local last = layout.spans[#layout.spans]
-		local gate = { d = (last.d0 + last.d1) / 2, y = (last.y0 + last.y1) / 2 }
+		local gate: Spot = { d = (last.d0 + last.d1) / 2, y = (last.y0 + last.y1) / 2 }
 		if li < #levels then
 			table.insert(layout.checkpoints, gate)
 		else

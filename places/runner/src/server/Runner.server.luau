@@ -23,10 +23,10 @@ local start = track:FindFirstChild("Start") :: BasePart
 local checkpoints = track:FindFirstChild("Checkpoints") :: Instance
 local finish = track:FindFirstChild("Finish") :: BasePart
 
-type State = { reached: number, finished: boolean, startedAt: number?, sentBack: number }
+type State = { reached: number, finished: boolean, startedAt: number?, sentBack: number, dying: boolean }
 local states: { [Player]: State } = {}
 
-Players.RespawnTime = 1
+Players.RespawnTime = 1.5
 
 -- To the client: ("start", serverTime), ("gate", n), ("finish", seconds?), ("reset").
 -- From it: ("again") after the finish.
@@ -41,7 +41,7 @@ walls.Parent = workspace
 local function state(player: Player): State
 	local s = states[player]
 	if not s then
-		s = { reached = 0, finished = false, startedAt = nil :: number?, sentBack = 0 }
+		s = { reached = 0, finished = false, startedAt = nil :: number?, sentBack = 0, dying = false }
 		states[player] = s
 	end
 	return s
@@ -71,6 +71,22 @@ local function sendBack(player: Player)
 			r.AssemblyLinearVelocity = Vector3.zero
 		end
 	end
+end
+
+-- Kills the runner, `after` seconds from now if given, once per life: they respawn at backTo.
+local function die(player: Player, after: number?)
+	local s = state(player)
+	local character = player.Character
+	if s.dying or not character then
+		return
+	end
+	s.dying = true
+	task.delay(after or 0, function()
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if player.Character == character and humanoid and humanoid.Health > 0 then
+			humanoid.Health = 0
+		end
+	end)
 end
 
 local function onTouch(part: BasePart, fn: (Player) -> ())
@@ -125,9 +141,9 @@ task.spawn(function()
 				continue
 			end
 			local d = -r.Position.Z
-			local out = r.Position.Y < Course.surface(layout, d) - Course.FALL or math.abs(r.Position.X) > Course.OUT
+			local out = r.Position.Y < Course.surface(layout, d) - Course.DIE or math.abs(r.Position.X) > Course.OUT
 			if generated and os.clock() - s.sentBack > 1 and out then
-				sendBack(player)
+				die(player)
 			elseif not s.startedAt and not s.finished and d > 0 then
 				s.startedAt = workspace:GetServerTimeNow()
 				remote:FireClient(player, "start", s.startedAt)
@@ -143,7 +159,8 @@ local function onCharacter(player: Player, character: Model)
 	humanoid.JumpHeight = Course.JUMP
 	character:WaitForChild("HumanoidRootPart")
 	task.defer(function()
-		state(player).sentBack = os.clock()
+		local s = state(player)
+		s.sentBack, s.dying = os.clock(), false
 		character:PivotTo(backTo(player))
 	end)
 end
@@ -241,4 +258,4 @@ end)
 
 Tokio.start()
 
-Hazards.start(track, { back = sendBack, push = Tokio.push })
+Hazards.start(track, { die = die, push = Tokio.push })
