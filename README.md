@@ -3,7 +3,7 @@
 Roblox games that [Tokio](https://tokio.ialfaro.com), the desktop app, drives from a LIVE: gifts, chat and likes on TikTok, Twitch, YouTube and Kick become spawns, effects and each game's own events. Tokio sends them through its relay and Roblox's Open Cloud; [PROTOCOL.md](PROTOCOL.md) is the contract.
 
 - `kit/`: the Luau kit every game builds in: it takes Tokio's messages, plays their steps on the streamer's character, writes the heartbeat Tokio reads, and runs the **Pair with Tokio** panel.
-- `places/runner/`: the first game, a runner. Gifts add obstacles and boosts on a track to the finish.
+- `places/runner/`: the first game, a runner through five levels (meadow, desert canyon, snowy peaks, volcano, sky islands). Gifts add obstacles and boosts on the way to the finish.
 
 ## Tools
 
@@ -18,10 +18,10 @@ The commands below use `.tools\`; with Rokit, drop the prefix.
 
 ```sh
 .tools\luau.exe tests\run.luau
-.tools\luau-analyze.exe --mode=strict kit\server\core\*.luau tests\*.luau
+.tools\luau-analyze.exe --mode=strict kit\server\core tests places\runner\src\shared
 ```
 
-The tests cover the kit's pure modules in `kit/server/core/`: the protocol, the per-player queue, how a run plays and a pairing code's life on screen. The rest needs Roblox: try it in Studio with the dev panel.
+The tests cover the kit's pure modules in `kit/server/core/`: the protocol, the per-player queue, how a run plays and a pairing code's life on screen. They also check the runner's course (`places/runner/src/shared/`): checkpoints in order, everything within the lanes, every jump one a runner can make. The rest needs Roblox: try it in Studio with the dev panel.
 
 ## Working in Studio
 
@@ -29,7 +29,19 @@ The tests cover the kit's pure modules in `kit/server/core/`: the protocol, the 
 2. Open a new Baseplate (or the game's place) in Studio, then run `.tools\rojo.exe serve places\runner\default.project.json` and press **Connect** in the Rojo plugin. Scripts sync live from here; the map and anything else is built in Studio.
    - If it says it can't start on 34872 (`os error 10013`), Windows has reserved that port (Hyper-V and WSL take blocks of ports; `netsh interface ipv4 show excludedportrange protocol=tcp` lists them). Add `--port 34100`, or any port outside those blocks, and type the same port in the plugin before **Connect**.
 3. **Game Settings → Security → Enable Studio Access to API Services**, so MemoryStore works in Studio (its data is separate from live servers').
-4. Press **Play**. Without a `Workspace.Track`, the runner builds a placeholder track.
+4. Press **Play**. Without a `Workspace.Track`, the runner builds its map when the server starts.
+
+### The runner's map
+
+The map is code: each level's layout is data in `places/runner/src/shared/Levels/` (its pieces of track, its obstacles, its air), and its look is in `places/runner/src/server/Map/Levels/` (terrain and props). `Course.luau` lays the levels end to end along -Z, `Map/` builds them and `Hazards.luau` runs the moving parts in a game.
+
+To build it in edit mode, look around and save it with the place, run this in Studio's command bar (with Rojo connected):
+
+```lua
+require(game.ServerScriptService.Runner.Map).build()
+```
+
+It replaces `Workspace.Track`, all the terrain, the Baseplate template's Baseplate and SpawnLocation, and Lighting's Atmosphere. A saved map wins over the code's: delete `Workspace.Track` to go back to building it at start.
 
 ### The dev panel
 
@@ -53,7 +65,7 @@ end)
 Tokio.start()
 ```
 
-`Tokio.effect(player, name, seconds, def?)` starts a built-in effect, or the place's own with `def` (e.g. `{ walk = 0.4 }`).
+`Tokio.effect(player, name, seconds, def?)` starts a built-in effect, or the place's own with `def` (e.g. `{ walk = 0.4 }`). `Tokio.ground(position, ignore?)` is the height of the ground under a point, the way spawns land (nil over a gap), and `Tokio.push(player, velocity)` knocks a character, whose physics its client owns.
 
 ## Building and publishing
 
@@ -72,7 +84,7 @@ node scripts\publish.mjs build\runner.rbxl
 
 Then **Migrate to latest update** in the Creator Dashboard moves running servers to it.
 
-Until the runner's map is saved here, a build has only the placeholder track: publish from Studio (**File → Publish to Roblox**) once the map is built there.
+A build has no map saved in it: the runner builds its map when a server starts. A map saved in the place from Studio wins over it.
 
 ## Roblox setup
 
