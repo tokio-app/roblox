@@ -100,6 +100,15 @@ end
 local remotes: Instance
 local context: Steps.Context
 
+-- The top of the ground under `position` (the way spawns land), nil over a gap.
+Tokio.ground = Steps.ground
+
+-- Pushes the player's character by `velocity` (Y replaces its vertical speed): the client owns
+-- its physics, so a place's knockbacks go through here. Only after Tokio.start.
+function Tokio.push(player: Player, velocity: Vector3)
+	context.push:FireClient(player, velocity)
+end
+
 local heartbeatMap = MemoryStoreService:GetSortedMap("tokio")
 local placesMap = MemoryStoreService:GetSortedMap("tokio-places")
 

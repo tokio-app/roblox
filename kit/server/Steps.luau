@@ -2,6 +2,7 @@
 -- The built-in steps, played on the target player's character (PROTOCOL.md, "Steps").
 
 local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 local TextService = game:GetService("TextService")
 
@@ -103,6 +104,26 @@ local function spawnFolder(): Folder
 	return new
 end
 
+-- The top of the ground under `position`, from 40 studs above it to 60 below, skipping
+-- characters, spawned models and `ignore`. Nil over a gap.
+function Steps.ground(position: Vector3, ignore: { Instance }?): number?
+	local skip: { Instance } = { spawnFolder() }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	for _, i in ignore or {} do
+		table.insert(skip, i)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = skip
+	params.IgnoreWater = true
+	local hit = workspace:Raycast(position + Vector3.new(0, 40, 0), Vector3.new(0, -100, 0), params)
+	return if hit then hit.Position.Y else nil
+end
+
 -- The hooks Play needs to play one run for `player`.
 function Steps.hooks(player: Player, stopped: () -> boolean, ctx: Context): Play.Hooks
 	local names: { [any]: string } = {} -- each spawn step's filtered name, filtered once
@@ -130,7 +151,10 @@ function Steps.hooks(player: Player, stopped: () -> boolean, ctx: Context): Play
 		local size = if copy:IsA("Model") then copy:GetExtentsSize() else (copy :: BasePart).Size
 		local ahead = flat(ctx.config.aheadDirection or root.CFrame.LookVector)
 		local side = Vector3.new(-ahead.Z, 0, ahead.X)
-		local at = root.Position + ahead * ctx.config.spawnAhead + side * rng:NextNumber(-3, 3) + Vector3.new(0, size.Y / 2 + 1, 0)
+		local at = root.Position + ahead * ctx.config.spawnAhead + side * rng:NextNumber(-3, 3)
+		-- Dropped from just above the ground there, so a hill ahead doesn't swallow it.
+		local ground = Steps.ground(at)
+		at = Vector3.new(at.X, (ground or at.Y) + size.Y / 2 + 1, at.Z)
 		local rotation = if copy:IsA("Model") then copy:GetPivot().Rotation else (copy :: BasePart).CFrame.Rotation
 		if copy:IsA("Model") then
 			copy:PivotTo(CFrame.new(at) * rotation)
