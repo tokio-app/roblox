@@ -14,11 +14,15 @@ local TEXTS = {
 		pair = "Pair with Tokio",
 		hint = "Type this code in Tokio's Games page within 10 minutes.",
 		failed = "Couldn't make a code. Try again.",
+		paired = "Paired with Tokio",
+		expired = "The code expired. Press for a new one.",
 	},
 	es = {
 		pair = "Vincular con Tokio",
 		hint = "Escribe este código en la página Juegos de Tokio en los próximos 10 minutos.",
 		failed = "No se pudo crear un código. Vuelve a intentarlo.",
+		paired = "Vinculado con Tokio",
+		expired = "El código caducó. Pulsa para crear otro.",
 	},
 }
 local t = if string.sub(LocalizationService.RobloxLocaleId, 1, 2) == "es" then TEXTS.es else TEXTS.en
@@ -90,7 +94,9 @@ local pairButton = make("TextButton", {
 	corner(Theme.radiusControl),
 	make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }),
 })
-make("Frame", {
+local panelStroke = stroke()
+local panelPadding = padding(12)
+local panel = make("Frame", {
 	Name = "Pairing",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -16),
@@ -99,8 +105,8 @@ make("Frame", {
 	Parent = gui,
 }, {
 	corner(Theme.radiusPanel),
-	stroke(),
-	padding(12),
+	panelStroke,
+	panelPadding,
 	make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }),
 	pairButton,
 	codeLabel,
@@ -113,6 +119,17 @@ end)
 pairButton.MouseLeave:Connect(function()
 	pairButton.BackgroundColor3 = Theme.roseStrong
 end)
+
+-- Once paired, the panel shrinks to a small button, so pairing from another PC stays possible.
+local function compact(on: boolean)
+	panel.BackgroundTransparency = if on then 1 else 0
+	panelStroke.Enabled = not on
+	local u = UDim.new(0, if on then 0 else 12)
+	panelPadding.PaddingTop, panelPadding.PaddingBottom = u, u
+	panelPadding.PaddingLeft, panelPadding.PaddingRight = u, u
+	pairButton.Size = UDim2.fromOffset(0, if on then 28 else 36)
+	pairButton.TextSize = if on then 14 else 16
+end
 
 local pairRemote = shared:WaitForChild("Pair") :: RemoteFunction
 local busy = false
@@ -130,21 +147,36 @@ pairButton.Activated:Connect(function()
 		return -- pressed again too soon: the code shown still works
 	end
 	shown += 1
-	local mine = shown
+	compact(false)
 	if ok and type(reply) == "table" and type(reply.code) == "string" then
 		codeLabel.Text = reply.code
 		codeLabel.Visible = true
 		hintLabel.Text = t.hint
 		hintLabel.Visible = true
-		task.delay(reply.seconds or 600, function()
-			if shown == mine then
-				codeLabel.Visible = false
-				hintLabel.Visible = false
-			end
-		end)
 	else
 		codeLabel.Visible = false
 		hintLabel.Text = t.failed
+		hintLabel.Visible = true
+	end
+end)
+
+-- The server reads the code's item: gone means Tokio paired with it. It also says when it expired.
+local stateRemote = shared:WaitForChild("PairState") :: RemoteEvent
+stateRemote.OnClientEvent:Connect(function(what: any)
+	shown += 1
+	local mine = shown
+	codeLabel.Visible = false
+	if what == "paired" then
+		hintLabel.Text = t.paired
+		hintLabel.Visible = true
+		task.delay(3, function()
+			if shown == mine then
+				hintLabel.Visible = false
+				compact(true)
+			end
+		end)
+	elseif what == "expired" then
+		hintLabel.Text = t.expired
 		hintLabel.Visible = true
 	end
 end)

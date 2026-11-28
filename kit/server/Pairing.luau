@@ -4,6 +4,8 @@
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local Players = game:GetService("Players")
 
+local PairCode = require(script.Parent.core.PairCode)
+
 local Pairing = {}
 
 Pairing.ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -25,6 +27,12 @@ function Pairing.start(remotes: Instance)
 	local map = MemoryStoreService:GetSortedMap("tokio-pair")
 	local codes: { [Player]: string } = {}
 	local pressed: { [Player]: number } = {}
+	local shown: { [Player]: PairCode.PairCode } = {}
+
+	-- Tells the client its code was "paired" or has "expired", so the panel can step aside.
+	local state = Instance.new("RemoteEvent")
+	state.Name = "PairState"
+	state.Parent = remotes
 
 	local remote = Instance.new("RemoteFunction")
 	remote.Name = "Pair"
@@ -45,6 +53,9 @@ function Pairing.start(remotes: Instance)
 		end
 		local old = codes[player]
 		codes[player] = code
+		local p = shown[player] or PairCode.new(Pairing.EXPIRY)
+		shown[player] = p
+		p:show(code, os.clock())
 		if old then
 			task.spawn(function()
 				pcall(function()
@@ -60,6 +71,30 @@ function Pairing.start(remotes: Instance)
 		-- The code stays until it expires: the streamer may type it after leaving.
 		codes[player] = nil
 		pressed[player] = nil
+		shown[player] = nil
+	end)
+
+	-- While a code is on screen, read its item every few seconds: the relay deletes it on pairing.
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for player, p in shown do
+				local what, code, token = p:step(os.clock())
+				if what == "expired" then
+					state:FireClient(player, "expired")
+				elseif what == "check" then
+					task.spawn(function()
+						local ok, item = pcall(function()
+							return map:GetAsync(code :: string)
+						end)
+						local outcome = p:result(token :: number, if ok then item ~= nil else nil, os.clock())
+						if outcome and shown[player] == p then
+							state:FireClient(player, outcome)
+						end
+					end)
+				end
+			end
+		end
 	end)
 end
 

@@ -21,7 +21,7 @@ The commands below use `.tools\`; with Rokit, drop the prefix.
 .tools\luau-analyze.exe --mode=strict kit\server\core\*.luau tests\*.luau
 ```
 
-The tests cover the kit's pure modules in `kit/server/core/`: the protocol, the per-player queue and how a run plays. The rest needs Roblox: try it in Studio with the dev panel.
+The tests cover the kit's pure modules in `kit/server/core/`: the protocol, the per-player queue, how a run plays and a pairing code's life on screen. The rest needs Roblox: try it in Studio with the dev panel.
 
 ## Working in Studio
 
