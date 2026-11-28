@@ -1,8 +1,11 @@
 --!strict
--- Level 2's look: a path of packed sandstone between red cliffs, chasms between them, mesas
--- behind.
+-- Level 3's look: a path of packed sandstone between cliffs of red and pale strata, chasms
+-- down to the desert floor under the gaps and the bridge, saguaros and red rocks on the rims,
+-- banded mesas behind.
 
 local M = Enum.Material
+
+local BANDS = { M.Sandstone, M.Limestone } -- the strata, in turn up the cliffs and mesas
 
 return {
 	floor = {
@@ -13,32 +16,78 @@ return {
 	},
 	rails = true,
 	scenery = function(ctx: any)
-		local B, rng = ctx.Build, ctx.rng
+		local B, rng, C = ctx.Build, ctx.rng, ctx.Course
+		local d0, d1 = ctx.entry.d0, ctx.entry.d1
+		local function side(): number
+			return if rng:NextNumber() < 0.5 then -1 else 1
+		end
+		local function open(s: any): boolean
+			return s.piece.kind == "gap" or s.piece.width ~= nil
+		end
+		local low = math.huge
 		for _, s in ctx.spans do
-			B.fill(s.d0, s.y0, s.d1, s.y1, -18, 18, -16, -3, M.Sandstone)
-			B.banks(s, 30, 36, 36, M.Sandstone)
-			if s.piece.kind == "gap" or s.piece.width then
-				-- The chasm under a gap or the bridge, down to the desert floor.
-				B.fill(s.d0, s.y0, s.d1, s.y1, -18.5, 18.5, -60, 0, M.Air)
+			low = math.min(low, s.y0, s.y1)
+		end
+		-- The desert floor, well under the fall line of every chasm.
+		local floorY = low - 64
+		B.fill(d0, floorY, d1, floorY, -400, 400, -6, 0, M.Sand)
+
+		for _, s in ctx.spans do
+			if not open(s) then
+				B.fill(s.d0, s.y0, s.d1, s.y1, -18, 18, -16, -3, M.Sandstone)
+			end
+			-- The cliffs: from the desert floor up to 30 over the path, in bands that step back
+			-- a little as they rise.
+			local bottom = floorY - math.max(s.y0, s.y1)
+			local h, j = -14, 0
+			for _, sd in { -1, 1 } do
+				local a, b = sd * C.HALF, sd * (C.HALF + 36)
+				B.fill(s.d0, s.y0, s.d1, s.y1, math.min(a, b), math.max(a, b), bottom, h, M.Sandstone)
+			end
+			while h < 30 do
+				local h1 = math.min(30, h + 6)
+				local inset = math.max(0, h1) * 0.12
+				for _, sd in { -1, 1 } do
+					local a, b = sd * (C.HALF + inset), sd * (C.HALF + 36)
+					B.fill(s.d0, s.y0, s.d1, s.y1, math.min(a, b), math.max(a, b), h, h1, BANDS[j % 2 + 1])
+				end
+				h, j = h1, j + 1
 			end
 			-- Broken rims on the cliff tops.
 			for _ = 1, math.ceil(s.piece.len / 30) do
-				local side = if rng:NextNumber() < 0.5 then -1 else 1
 				local r = rng:NextNumber(6, 13)
 				local d = rng:NextNumber(s.d0, s.d1)
-				B.ball(side * rng:NextNumber(30, 54), (s.y0 + s.y1) / 2 + 30 + rng:NextNumber(-r, 0), d, r, M.Sandstone)
+				B.ball(side() * rng:NextNumber(30, 54), (s.y0 + s.y1) / 2 + 30 + rng:NextNumber(-r, 0), d, r, M.Sandstone)
 			end
 		end
-		local d0, d1 = ctx.entry.d0, ctx.entry.d1
-		B.fill(d0, -30, d1, -30, -400, 400, -6, 0, M.Sand)
+
+		-- Mesas out on the desert: banded columns over a sandy foot.
+		local t = workspace.Terrain
 		for _ = 1, 8 do
-			local side = if rng:NextNumber() < 0.5 then -1 else 1
-			local cf = CFrame.new(side * rng:NextNumber(140, 300), 10, -rng:NextNumber(d0, d1))
-			workspace.Terrain:FillCylinder(cf, rng:NextNumber(60, 110), rng:NextNumber(30, 60), M.Sandstone)
+			local x, d = side() * rng:NextNumber(150, 300), rng:NextNumber(d0 + 40, d1 - 40)
+			local r, h = rng:NextNumber(30, 55), rng:NextNumber(90, 140)
+			t:FillCylinder(CFrame.new(x, floorY + 5, -d), 10, r * 1.4, M.Sand)
+			local y, k = floorY, 0
+			while y < floorY + h do
+				local hh = math.min(9, floorY + h - y)
+				t:FillCylinder(CFrame.new(x, y + hh / 2, -d), hh + 0.5, r * (1 - 0.05 * (k % 2)), BANDS[k % 2 + 1])
+				y, k = y + hh, k + 1
+			end
 		end
-		for _ = 1, 24 do
-			local side = if rng:NextNumber() < 0.5 then -1 else 1
-			B.prop("cactus", side * rng:NextNumber(26, 50), rng:NextNumber(d0, d1), rng:NextNumber(0.6, 1), ctx.parent)
+
+		-- Last, so nothing fills them back: the chasms, clear from a little over the path to
+		-- 60 under it, wider than the track.
+		for _, s in ctx.spans do
+			if open(s) then
+				B.drop(s, -20, 20, -60, 2, M.Air)
+			end
+		end
+
+		for _ = 1, 20 do
+			B.prop("cactus", side() * rng:NextNumber(26, 50), rng:NextNumber(d0, d1), rng:NextNumber(0.6, 1), ctx.parent)
+		end
+		for _ = 1, 10 do
+			B.prop("redrock", side() * rng:NextNumber(26, 54), rng:NextNumber(d0, d1), rng:NextNumber(0.7, 1.6), ctx.parent)
 		end
 	end,
 }

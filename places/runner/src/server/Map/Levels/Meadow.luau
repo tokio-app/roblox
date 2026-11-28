@@ -1,6 +1,7 @@
 --!strict
 -- Level 1's look: a dirt path through wide grassland, fenced on both sides, a creek under each
--- gap, ponds, grounded hills, trees and bushes, and a horizon of hills and mountains.
+-- gap and under the plank bridge, ponds, grounded hills, trees and bushes, and a horizon of
+-- hills and snow-capped mountains.
 
 local M = Enum.Material
 
@@ -32,7 +33,7 @@ return {
 		-- Ponds on the two longest flat stretches, one on each side.
 		local flats: { any } = {}
 		for _, s in ctx.spans do
-			if (s.piece.kind or "floor") == "floor" and (s.piece.rise or 0) == 0 and s.piece.len >= 60 then
+			if (s.piece.kind or "floor") == "floor" and (s.piece.rise or 0) == 0 and s.piece.len >= 60 and not s.piece.lanes then
 				table.insert(flats, s)
 			end
 		end
@@ -54,37 +55,39 @@ return {
 			return false
 		end
 
-		-- Hills on the land, and a horizon of bigger ones and mountains.
-		for _ = 1, 26 do
+		-- Hills on the land, and a horizon of bigger ones and mountains, inside the meadow's stretch
+		-- (the next land starts at its end).
+		for _ = 1, 22 do
 			local r = rng:NextNumber(20, 52)
-			local x, d = side() * rng:NextNumber(90 + r * 0.4, 360), rng:NextNumber(d0 - 260, d1)
+			local x, d = side() * rng:NextNumber(90 + r * 0.4, 360), rng:NextNumber(d0 - 260, d1 - r)
 			if not nearPond(x, d, r * 0.8 + 8) then
 				B.mound(x, y(d), d, r, M.Grass)
 			end
 		end
-		for _ = 1, 12 do
-			local r = rng:NextNumber(110, 170)
-			local d = rng:NextNumber(d0 - 300, d1 + 100)
+		for _ = 1, 10 do
+			local r = rng:NextNumber(110, 160)
+			local d = rng:NextNumber(d0 - 300, d1 - r * 0.6)
 			B.mound(side() * rng:NextNumber(430, 560), y(d), d, r, M.Grass)
 		end
-		for _ = 1, 6 do
-			local r = rng:NextNumber(150, 210)
-			local d = rng:NextNumber(d0 - 300, d1 + 100)
-			B.mountain(side() * rng:NextNumber(620, 760), y(d) - 30, d, r, M.Rock, M.Rock)
+		for _ = 1, 5 do
+			local r = rng:NextNumber(150, 200)
+			local d = rng:NextNumber(d0 - 300, d1 - r * 0.5)
+			B.mountain(side() * rng:NextNumber(640, 760), y(d) - 30, d, r, M.Rock, M.Snow)
 		end
 
-		-- Each creek runs across the whole land.
+		-- Each creek runs across the whole land: under the gaps and under the bridge.
 		for _, s in ctx.spans do
-			if s.piece.kind == "gap" then
+			if s.piece.kind == "gap" or s.piece.width then
 				B.fill(s.d0 - 2, s.y0, s.d1 + 2, s.y1, -WIDE, WIDE, -7, 40, M.Air)
 				B.fill(s.d0 - 2, s.y0, s.d1 + 2, s.y1, -WIDE, WIDE, -9, -7, M.Mud)
 				B.fill(s.d0 - 2, s.y0, s.d1 + 2, s.y1, -WIDE, WIDE, -7, -2.5, M.Water)
 				-- Falling in is a fall: the water sends you back (Hazards.luau), before you can swim off.
+				-- Its top stays under the bridge's deck and beams.
 				local cf, len = B.along(0, s.d0 - 2, s.y0, s.d1 + 2, s.y1)
 				local creek = B.part({
 					Name = "Creek",
-					Size = Vector3.new(WIDE * 2, 7, len),
-					CFrame = cf * CFrame.new(0, -4.5, 0),
+					Size = Vector3.new(WIDE * 2, 6, len),
+					CFrame = cf * CFrame.new(0, -5.6, 0),
 					Transparency = 1,
 					CanCollide = false,
 					CanQuery = false,
@@ -111,29 +114,29 @@ return {
 
 		-- Woods: a few groves and trees on their own, bushes near the path, rocks by the ponds.
 		local function on(kind: string, x: number, d: number, s: number)
-			if math.abs(x) > C.HALF + 6 and not nearPond(x, d, 3) then
+			if math.abs(x) > C.HALF + 6 and not nearPond(x, d, 3) and d < d1 - 10 then
 				B.prop(kind, x, d, s, ctx.parent, y(d) - 0.5)
 			end
 		end
-		for _ = 1, 9 do
-			local x, d = side() * rng:NextNumber(60, 280), rng:NextNumber(d0 - 200, d1)
-			for _ = 1, 5 do
-				on("tree", x + rng:NextNumber(-22, 22), d + rng:NextNumber(-22, 22), rng:NextNumber(0.8, 1.3))
+		for _ = 1, 7 do
+			local x, d = side() * rng:NextNumber(60, 260), rng:NextNumber(d0 - 160, d1 - 30)
+			for _ = 1, 4 do
+				on("tree", x + rng:NextNumber(-20, 20), d + rng:NextNumber(-20, 20), rng:NextNumber(0.9, 1.4))
 			end
 		end
-		for _ = 1, 18 do
-			on("tree", side() * rng:NextNumber(30, 160), rng:NextNumber(d0 - 120, d1), rng:NextNumber(0.8, 1.3))
+		for _ = 1, 12 do
+			on("tree", side() * rng:NextNumber(30, 150), rng:NextNumber(d0 - 100, d1), rng:NextNumber(0.9, 1.3))
 		end
-		for _ = 1, 30 do
+		for _ = 1, 26 do
 			on("bush", side() * rng:NextNumber(26, 70), rng:NextNumber(d0 - 60, d1), rng:NextNumber(0.7, 1.3))
 		end
 		for _ = 1, 10 do
-			on("rock", side() * rng:NextNumber(26, 120), rng:NextNumber(d0, d1), rng:NextNumber(0.6, 1.5))
+			on("rock", side() * rng:NextNumber(26, 120), rng:NextNumber(d0, d1), rng:NextNumber(0.5, 1.2))
 		end
 		for _, p in ponds do
-			for _ = 1, 4 do
+			for _ = 1, 3 do
 				local a = rng:NextNumber(0, 2 * math.pi)
-				B.prop("rock", p.x + math.cos(a) * (p.r + 3), p.d + math.sin(a) * (p.r + 3), rng:NextNumber(0.6, 1.1), ctx.parent, p.y)
+				B.prop("rock", p.x + math.cos(a) * (p.r + 3), p.d + math.sin(a) * (p.r + 3), rng:NextNumber(0.5, 0.9), ctx.parent, p.y)
 			end
 		end
 	end,

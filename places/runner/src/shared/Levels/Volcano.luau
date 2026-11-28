@@ -1,36 +1,52 @@
 --!strict
--- Level 4: a volcano. Basalt over a lava sea, sweeper bars to jump, tiles that crumble under
--- you, and lava pools on the path. Lava sends you back to the checkpoint.
+-- Level 7: a volcano. Basalt over a lava sea, sweeper bars to jump, tiles that crumble under
+-- you, rafts drifting over the lava, a narrow bridge and lava pools on the path. Lava burns.
 
 return {
 	id = "Volcano",
 	name = { en = "Volcano", es = "Volcán" },
 	pieces = {
+		{ len = 40 },
+		{ kind = "gap", len = 9 },
 		{ len = 60 },
-		{ kind = "gap", len = 8 },
-		{ len = 80 },
-		{ kind = "crumble", len = 58 },
-		{ len = 80 },
-		{ len = 100 },
+		{ kind = "crumble", len = 58 }, -- ends flush with its last tile
+		{ len = 40 },
+		{
+			kind = "gap",
+			len = 46,
+			platforms = {
+				{ at = 8, len = 12, axis = "x", travel = 10, period = 3.6 },
+				{ at = 26, len = 12, axis = "x", travel = 10, period = 3.6, phase = 0.5 },
+			},
+		},
+		{ len = 90 }, -- halfway
+		{ len = 60, lanes = { 2 }, width = 8 }, -- the bridge
 		{ kind = "gap", len = 9, rise = 2 },
-		{ len = 80 },
+		{ len = 60 },
 		{ kind = "crumble", len = 68 },
-		{ len = 60, rise = 6 },
-		{ len = 90 },
+		{ len = 40, rise = 6 },
 		{ kind = "gap", len = 8 },
+		{ len = 54 },
 		{ len = 40 }, -- the gate
 	},
 	things = {
-		{ kind = "rocks", at = 32, lanes = { 2 } },
-		{ kind = "lava", at = 82, lanes = { 1, 3 }, len = 12 },
-		{ kind = "sweeper", at = 108 },
-		{ kind = "lava", at = 300, lanes = { 2 }, len = 30 },
-		{ kind = "lava", at = 345, lanes = { 1, 3 }, len = 14 },
-		{ kind = "sweeper", at = 437 },
-		{ kind = "rocks", at = 600, lanes = { 2 } },
-		{ kind = "lava", at = 625, lanes = { 1 }, len = 16 },
-		{ kind = "lava", at = 625, lanes = { 3 }, len = 16 },
-		{ kind = "sweeper", at = 665 },
+		{ kind = "rocks", at = 20, lanes = { 2 } },
+		{ kind = "sweeper", at = 82 },
+		{ kind = "rocks", at = 187, lanes = { 1, 3 } }, -- into the middle for the rafts
+		{ kind = "lava", at = 272, lanes = { 2 }, len = 14 },
+		{ kind = "lava", at = 318, lanes = { 1, 3 }, len = 20 }, -- into the middle for the bridge
+		{ kind = "sweeper", at = 440 },
+		{ kind = "lava", at = 460, lanes = { 1, 3 }, len = 10 },
+		{ kind = "rocks", at = 560, lanes = { 1, 3 } },
+		{ kind = "sweeper", at = 620 },
 	},
-	air = { color = { 138, 62, 46 }, decay = { 222, 72, 30 }, density = 0.46, haze = 3, glare = 0.2, tint = { 255, 226, 210 } },
+	air = {
+		color = { 92, 76, 78 },
+		decay = { 150, 84, 60 },
+		density = 0.4,
+		haze = 1.6,
+		glare = 0.2,
+		tint = { 244, 236, 234 },
+		clouds = { 0.82, 0.9 },
+	},
 }

@@ -1,19 +1,21 @@
 --!strict
--- Level 4's look: a causeway of basalt tiles over a glowing lava sea, crusts and spires in it,
--- embers rising, and the volcano itself, smoking, lava running down its side.
+-- Level 7's look: a causeway of dark basalt over a glowing lava sea, crusts and spires in it,
+-- embers rising, and the volcano itself, smoking, lava running down its side. The lava is red
+-- and the rock near black, so the hazard yellow stands out on both.
 
 local M = Enum.Material
 
 local WIDE = 440 -- the sea's half width
-local LAVA = Color3.fromRGB(240, 84, 14)
-local GLOW = Color3.fromRGB(255, 110, 40)
+local LAVA = Color3.fromRGB(206, 40, 24) -- a shade under the pools' (Build.LAVA), being far
+local GLOW = Color3.fromRGB(255, 76, 40)
 
 return {
 	floor = {
 		material = M.Basalt,
-		color = Color3.fromRGB(96, 88, 86),
-		line = Color3.fromRGB(128, 120, 118),
-		edge = { material = M.Basalt, color = Color3.fromRGB(40, 36, 38) },
+		color = Color3.fromRGB(76, 74, 80),
+		line = Color3.fromRGB(116, 114, 122),
+		edge = { material = M.Basalt, color = Color3.fromRGB(30, 28, 32) },
+		tile = { material = M.CrackedLava, color = Color3.fromRGB(116, 56, 46) },
 	},
 	rails = false,
 	scenery = function(ctx: any)
@@ -25,22 +27,40 @@ return {
 		local low = math.huge
 		for _, s in ctx.spans do
 			low = math.min(low, s.y0, s.y1)
-			if (s.piece.kind or "floor") == "floor" then
-				-- The causeway, drawn level with the path and down into the sea.
-				B.fill(s.d0, s.y0, s.d1, s.y1, -26, 26, -60, -2, M.Basalt)
+		end
+		-- Ground goes under full floors only: the bridge, the tiles and the rafts hang over lava.
+		local function ground(s: any?): boolean
+			return s ~= nil and (s.piece.kind or "floor") == "floor" and not s.piece.width
+		end
+		for i, s in ctx.spans do
+			if ground(s) then
+				-- The causeway, drawn level with the path, on a column down into the sea. It stops
+				-- 2 studs short of a drop (terrain spills a little), so nothing stands under one.
+				local a = if ground(ctx.spans[i - 1]) then s.d0 else s.d0 + 2
+				local b = if ground(ctx.spans[i + 1]) or i == #ctx.spans then s.d1 else s.d1 - 2
+				local function at(d: number): number
+					return s.y0 + (s.y1 - s.y0) * (d - s.d0) / (s.d1 - s.d0)
+				end
+				B.fill(a + 1, at(a + 1), b - 1, at(b - 1), -26, 26, -12, -2, M.Basalt)
+				local column = { d0 = a + 1, d1 = b - 1, y0 = at(a + 1), y1 = at(b - 1) }
+				B.drop(column, -24, 24, low - 30 - math.min(column.y0, column.y1), -10, M.Basalt)
 			end
 		end
-		-- The sea: Neon, so it glows. Falling in goes under the course's fall line first.
+		-- The sea: Neon, so it glows, and lava, so falling in burns.
 		local sea = low - 10
 		local mid = (d0 + d1) / 2
-		B.decor({
+		local lava = B.part({
 			Name = "LavaSea",
-			Size = Vector3.new(WIDE * 2, 1, d1 - d0 + 30),
-			CFrame = CFrame.new(0, sea, -(mid - 15)),
+			Size = Vector3.new(WIDE * 2, 1, d1 - d0),
+			CFrame = CFrame.new(0, sea, -mid),
 			Material = Enum.Material.Neon,
 			Color = LAVA,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
 			Parent = ctx.parent,
 		})
+		lava:SetAttribute("Hazard", "lava")
 		-- A few lights along the causeway, so the lava lights it from below.
 		for i = 0, 5 do
 			local light = B.decor({
@@ -74,13 +94,13 @@ return {
 			e.SpreadAngle = Vector2.new(20, 20)
 			e.LightEmission = 1
 			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
-			e.Color = ColorSequence.new(Color3.fromRGB(255, 200, 80), Color3.fromRGB(255, 80, 20))
+			e.Color = ColorSequence.new(Color3.fromRGB(255, 120, 70), Color3.fromRGB(200, 40, 24))
 			e.Parent = area
 		end
 		-- Crusts of basalt in the sea, some with a spire.
 		for _ = 1, 40 do
 			local r = rng:NextNumber(8, 40)
-			local x, d = side() * rng:NextNumber(40 + r * 0.6, WIDE - r), rng:NextNumber(d0 - 30, d1 + 30)
+			local x, d = side() * rng:NextNumber(40 + r * 0.6, WIDE - r), rng:NextNumber(d0 + r * 0.5, d1 - r * 0.5)
 			B.mound(x, sea - 2, d, r, M.Basalt)
 			if rng:NextNumber() < 0.4 then
 				B.propAt("spire", x, sea + r * 0.3, d, rng:NextNumber(0.8, 1.8), ctx.parent)

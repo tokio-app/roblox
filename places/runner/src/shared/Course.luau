@@ -68,7 +68,8 @@ export type Level = {
 	pieces: { Piece },
 	things: { Thing },
 	-- The look on the client while in the level: the atmosphere and a tint over the screen.
-	air: { color: { number }, decay: { number }, density: number, haze: number, glare: number, tint: { number } },
+	-- `clouds`: Terrain Clouds' cover and density there.
+	air: { color: { number }, decay: { number }, density: number, haze: number, glare: number, tint: { number }, clouds: { number }? },
 }
 
 export type Span = { d0: number, d1: number, y0: number, y1: number, piece: Piece, level: number }

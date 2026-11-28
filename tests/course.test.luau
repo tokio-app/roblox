@@ -92,6 +92,47 @@ test("the start, checkpoints and finish stand on full-width floor", function()
 	end
 end)
 
+test("each level runs 600 to 700 studs, its gate and its halfway floor clear", function()
+	for li, l in layout.levels do
+		local len = l.d1 - l.d0
+		check(len >= 600 and len <= 700, `level {li} is {len} studs`)
+		local gate = layout.spans[1]
+		for _, s in layout.spans do
+			if s.level == li then
+				gate = s
+			end
+		end
+		for _, t in layout.things do
+			if t.level == li then
+				check(t.d < gate.d0, `{t.thing.kind} at {t.thing.at} in level {li} is off the gate piece`)
+			end
+		end
+		for _, cp in layout.checkpoints do
+			if cp.mid and Course.levelAt(layout, cp.d) == li then
+				for _, t in layout.things do
+					local far = math.max(t.d - cp.d, cp.d - (t.d + (t.thing.len or 0)))
+					check(far >= 10, `{t.thing.kind} at {t.thing.at} is {far} studs from level {li}'s halfway`)
+				end
+			end
+		end
+	end
+end)
+
+test("a sweeper's bar turns over floor only", function()
+	local SWEEP = 17 -- the bar's half length
+	for _, t in layout.things do
+		if t.thing.kind == "sweeper" then
+			local ok = false
+			for _, s in layout.solids do
+				if s.kind == "floor" and s.d0 <= t.d - SWEEP and t.d + SWEEP <= s.d1 and s.x0 <= -Course.HALF and s.x1 >= Course.HALF then
+					ok = true
+				end
+			end
+			check(ok, `the sweeper at {t.thing.at} in level {t.level} turns over one full floor`)
+		end
+	end
+end)
+
 test("everything on the track stays within the lanes", function()
 	for _, s in layout.solids do
 		local travel = if s.platform and s.platform.axis == "x" then s.platform.travel else 0
@@ -157,6 +198,10 @@ test("every level has its own air", function()
 		check(#air.color == 3 and #air.decay == 3 and #air.tint == 3, `{level.id}: colors`)
 		check(air.density > 0 and air.density < 0.6, `{level.id}: density {air.density}`)
 		check(air.haze >= 0 and air.haze <= 10 and air.glare >= 0 and air.glare <= 10, `{level.id}: haze and glare`)
+		local clouds = air.clouds
+		if clouds then
+			check(#clouds == 2 and clouds[1] >= 0 and clouds[1] <= 1 and clouds[2] >= 0 and clouds[2] <= 1, `{level.id}: clouds`)
+		end
 	end
 end)
 
@@ -172,9 +217,11 @@ end)
 
 test("surface follows the slopes and bridges the gaps", function()
 	local s = layout.spans[2] -- meadow's first climb
+	local rise = s.piece.rise or 0
+	check(rise > 0, "the meadow's second piece climbs")
 	eq(Course.surface(layout, s.d0), 0)
-	eq(Course.surface(layout, (s.d0 + s.d1) / 2), 3)
-	eq(Course.surface(layout, s.d1), 6)
+	eq(Course.surface(layout, (s.d0 + s.d1) / 2), rise / 2)
+	eq(Course.surface(layout, s.d1), rise)
 	eq(Course.surface(layout, -1e6), 0)
 end)
 

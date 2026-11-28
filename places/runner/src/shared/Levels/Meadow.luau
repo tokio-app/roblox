@@ -1,34 +1,52 @@
 --!strict
--- Level 1, the warm-up: rolling grass, a creek or two to hop, logs and low walls.
+-- Level 1, the warm-up: rolling grass, three creeks to hop and a plank bridge over a fourth,
+-- logs, stone walls, fences and rocks to jump or dodge.
 -- Pieces run in order; things sit `at` studs from the level's start (Course.luau has the fields).
 
 return {
 	id = "Meadow",
 	name = { en = "Meadow", es = "Pradera" },
 	pieces = {
-		{ len = 90 },
-		{ len = 80, rise = 6 },
 		{ len = 70 },
-		{ len = 60, rise = -6 },
-		{ kind = "gap", len = 6 }, -- a creek
-		{ len = 120 },
-		{ len = 60, rise = 5 },
-		{ len = 100 },
-		{ kind = "gap", len = 7 },
-		{ len = 70, rise = -3 },
+		{ len = 70, rise = 5 },
+		{ len = 50 },
+		{ kind = "gap", len = 8 }, -- a creek
+		{ len = 70 },
+		{ len = 44, rise = -5 },
+		{ len = 40 }, -- halfway
+		{ len = 60 },
+		{ len = 30, lanes = { 2 }, width = 10 }, -- a plank bridge over a creek
+		{ len = 70 },
+		{ len = 40, rise = 4 },
+		{ len = 30 },
+		{ kind = "gap", len = 8, rise = -1 },
+		{ len = 38 },
 		{ len = 40 }, -- the gate
 	},
 	things = {
-		{ kind = "hurdle", at = 60 },
-		{ kind = "hurdle", at = 130 },
-		{ kind = "wall", at = 205, lanes = { 1, 3 } },
-		{ kind = "wall", at = 228, lanes = { 2 } },
-		{ kind = "hurdle", at = 360 },
-		{ kind = "wall", at = 390, lanes = { 1, 2 } },
-		{ kind = "wall", at = 412, lanes = { 3 } },
-		{ kind = "fence", at = 520, lanes = { 1, 3 } },
-		{ kind = "rocks", at = 545, lanes = { 2 } },
-		{ kind = "hurdle", at = 630 },
+		{ kind = "hurdle", at = 55 },
+		{ kind = "wall", at = 95, lanes = { 1, 3 } },
+		{ kind = "wall", at = 122, lanes = { 2 } },
+		{ kind = "rocks", at = 160, lanes = { 1, 2 } },
+		{ kind = "fence", at = 225, lanes = { 2, 3 } },
+		{ kind = "hurdle", at = 262 },
+		{ kind = "rocks", at = 294, lanes = { 3 } },
+		{ kind = "wall", at = 300, lanes = { 1 } },
+		{ kind = "hurdle", at = 362 },
+		{ kind = "rocks", at = 392, lanes = { 1 } }, -- into the middle for the bridge
+		{ kind = "rocks", at = 392, lanes = { 3 } },
+		{ kind = "wall", at = 468, lanes = { 1, 2 } },
+		{ kind = "fence", at = 492, lanes = { 3 } },
+		{ kind = "hurdle", at = 524 },
+		{ kind = "rocks", at = 612, lanes = { 2 } },
 	},
-	air = { color = { 236, 226, 204 }, decay = { 150, 138, 112 }, density = 0.26, haze = 1.2, glare = 0.3, tint = { 255, 247, 230 } },
+	air = {
+		color = { 236, 226, 204 },
+		decay = { 150, 138, 112 },
+		density = 0.26,
+		haze = 1.2,
+		glare = 0.3,
+		tint = { 255, 247, 230 },
+		clouds = { 0.5, 0.55 }, -- Terrain Clouds' cover and density
+	},
 }
