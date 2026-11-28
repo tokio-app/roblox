@@ -1,7 +1,7 @@
 --!strict
 -- Runs every test file: .tools/luau.exe tests/run.luau
 
-local files = { "./protocol.test", "./queue.test", "./play.test", "./paircode.test" }
+local files = { "./protocol.test", "./queue.test", "./play.test", "./paircode.test", "./course.test" }
 
 local passed, failed = 0, 0
 for _, file in files do
