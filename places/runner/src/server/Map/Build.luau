@@ -97,7 +97,9 @@ end
 -- same frame. Nil over nothing or water. Terrain draws its surface about 2 studs over a
 -- voxel's filled share, so every fill's `top` lands that much higher on screen.
 function Build.groundY(x: number, d: number): number?
-	local region = Region3.new(Vector3.new(x, -400, -d), Vector3.new(x, 400, -d)):ExpandToGrid(4)
+	-- The voxel column holding the point: a zero-width region on a grid line reads no cells.
+	local x0, z0 = math.floor(x / 4) * 4, math.floor(-d / 4) * 4
+	local region = Region3.new(Vector3.new(x0, -400, z0), Vector3.new(x0 + 4, 400, z0 + 4))
 	local materials, occupancy = terrain:ReadVoxels(region, 4)
 	local bottom = region.CFrame.Position.Y - region.Size.Y / 2
 	for i = occupancy.Size.Y, 1, -1 do
