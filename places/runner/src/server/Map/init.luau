@@ -210,10 +210,10 @@ function Map.build(): Model
 		-- A stripe at each lip of a jump.
 		if s.kind == "floor" then
 			if gapAt[s.d1] then
-				Build.lip(s.x0, s.x1, s.y1, s.d1 - 0.7, floors)
+				Build.lip(s, s.d1 - 0.7, floors)
 			end
 			if gapAt[s.d0] then
-				Build.lip(s.x0, s.x1, s.y0, s.d0 + 0.7, floors)
+				Build.lip(s, s.d0 + 0.7, floors)
 			end
 		end
 	end

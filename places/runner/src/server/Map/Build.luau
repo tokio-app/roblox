@@ -153,7 +153,8 @@ function Build.solid(s: any, look: Look, parent: Instance): Part
 	local cf, len = Build.along((s.x0 + s.x1) / 2, s.d0, s.y0, s.d1, s.y1)
 	local p = Build.part({
 		Name = if s.kind == "floor" then "Floor" elseif s.kind == "tile" then "Tile" else "Platform",
-		Size = Vector3.new(s.x1 - s.x0, thick, len + (if s.kind == "floor" then 0.6 else 0)),
+		-- Exactly its length: tops meet flush at every seam, where overlapping ends flicker.
+		Size = Vector3.new(s.x1 - s.x0, thick, len),
 		CFrame = cf * CFrame.new(0, -thick / 2, 0),
 		Material = look.material,
 		Color = look.color,
@@ -191,7 +192,7 @@ function Build.solid(s: any, look: Look, parent: Instance): Part
 					local ecf, elen = Build.along(x + side * 1.2, s.d0, s.y0, s.d1, s.y1)
 					Build.decor({
 						Name = "Edge",
-						Size = Vector3.new(2.4, 1.4, elen + 0.6),
+						Size = Vector3.new(2.4, 1.4, elen),
 						CFrame = ecf * CFrame.new(0, -0.45, 0),
 						Material = look.edge.material,
 						Color = look.edge.color,
@@ -218,12 +219,17 @@ function Build.solid(s: any, look: Look, parent: Instance): Part
 	return p
 end
 
--- A yellow stripe across the floor at a gap's lip, `x0` to `x1` at (y, d).
-function Build.lip(x0: number, x1: number, y: number, d: number, parent: Instance)
+-- A yellow stripe across floor solid `s` at a gap's lip, centered `d` along the run. It follows
+-- the floor's slope and tops out at 0.2, over the lane lines (0.11): equal tops flicker.
+function Build.lip(s: any, d: number, parent: Instance)
+	local function y(at: number): number
+		return s.y0 + (s.y1 - s.y0) * (at - s.d0) / (s.d1 - s.d0)
+	end
+	local cf, len = Build.along((s.x0 + s.x1) / 2, d - 0.6, y(d - 0.6), d + 0.6, y(d + 0.6))
 	Build.decor({
 		Name = "Lip",
-		Size = Vector3.new(x1 - x0, 0.1, 1.2),
-		CFrame = CFrame.new((x0 + x1) / 2, y + 0.06, -d),
+		Size = Vector3.new(s.x1 - s.x0, 0.1, len),
+		CFrame = cf * CFrame.new(0, 0.15, 0),
 		Material = NEON,
 		Color = HAZARD,
 		Parent = parent,
