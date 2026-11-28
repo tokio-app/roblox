@@ -56,16 +56,17 @@ return {
 			end
 		end
 		for _ = 1, 6 do
-			local x, d = side() * rng:NextNumber(50, 200), rng:NextNumber(d0 + 20, d1 - 20)
+			-- Kept off the level's ends: the next land starts right after.
+			local x, d = side() * rng:NextNumber(50, 200), rng:NextNumber(d0 + 45, d1 - 45)
 			for _ = 1, 4 do
 				on("snowpine", x + rng:NextNumber(-20, 20), d + rng:NextNumber(-20, 20), rng:NextNumber(0.9, 1.6))
 			end
 		end
 		for _ = 1, 14 do
-			on("snowpine", side() * rng:NextNumber(26, 150), rng:NextNumber(d0, d1), rng:NextNumber(0.9, 1.6))
+			on("snowpine", side() * rng:NextNumber(26, 150), rng:NextNumber(d0 + 25, d1 - 25), rng:NextNumber(0.9, 1.6))
 		end
 		for _ = 1, 12 do
-			on("rock", side() * rng:NextNumber(26, 140), rng:NextNumber(d0, d1), rng:NextNumber(0.8, 1.8))
+			on("rock", side() * rng:NextNumber(26, 140), rng:NextNumber(d0 + 10, d1 - 10), rng:NextNumber(0.8, 1.8))
 		end
 	end,
 }

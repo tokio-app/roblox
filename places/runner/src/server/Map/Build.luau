@@ -9,13 +9,14 @@ local Course = require(ReplicatedStorage:WaitForChild("Runner"):WaitForChild("Co
 
 local Build = {}
 
--- `tile`: how its crumbling tiles look.
+-- `tile` and `platform`: how its crumbling tiles and moving platforms look.
 export type Look = {
 	material: Enum.Material,
 	color: Color3,
 	line: Color3?,
 	edge: { material: Enum.Material, color: Color3 }?,
 	tile: { material: Enum.Material, color: Color3 }?,
+	platform: { material: Enum.Material, color: Color3 }?,
 }
 
 local terrain = workspace.Terrain
@@ -105,7 +106,7 @@ end
 -- A cone of terrain rings on ground at `y`, `base` its radius and `height` tall, narrowing faster
 -- near its top and leaning toward `lean`; `cap` above `from` of its height.
 function Build.cone(x: number, y: number, d: number, base: number, height: number, lean: Vector2, body: Enum.Material, cap: Enum.Material, from: number)
-	local step = math.max(6, height / 22)
+	local step = 4 -- a voxel: thicker rings show as terraces
 	local n = math.ceil(height / step)
 	local sunk = base * 0.1 -- its foot goes into the ground, so a slope doesn't show under it
 	for i = 0, n - 1 do
@@ -259,8 +260,9 @@ function Build.solid(s: any, look: Look, parent: Instance): Part
 		p:SetAttribute("Travel", pl.travel)
 		p:SetAttribute("Period", pl.period)
 		p:SetAttribute("Phase", pl.phase or 0)
-		p.Material = Enum.Material.SmoothPlastic
-		p.Color = Color3.fromRGB(236, 232, 222)
+		local raft = look.platform or { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(236, 232, 222) }
+		p.Material = raft.material
+		p.Color = raft.color
 	end
 	return p
 end
@@ -766,7 +768,7 @@ function THINGS.sweeper(t, parent)
 end
 
 -- Lava is red, well off the hazard yellow, in a rim of dark crust with a few plates afloat.
-Build.LAVA = Color3.fromRGB(232, 46, 30)
+Build.LAVA = Color3.fromRGB(206, 78, 16) -- Neon blooms: a redder one reads pink, a yellower one the hazard mark
 function THINGS.lava(t, parent)
 	local len = t.thing.len or 12
 	local w, cx = t.x1 - t.x0, (t.x0 + t.x1) / 2

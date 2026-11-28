@@ -6,8 +6,9 @@
 local M = Enum.Material
 
 local WIDE = 440 -- the sea's half width
-local LAVA = Color3.fromRGB(206, 40, 24) -- a shade under the pools' (Build.LAVA), being far
-local GLOW = Color3.fromRGB(255, 76, 40)
+local LAVA = Color3.fromRGB(204, 82, 16) -- the pools' (Build.LAVA), a little more orange far off
+local GLOW = Color3.fromRGB(255, 130, 60)
+local SHORE = 34 -- the basalt shore at each end, short of the first and last gaps
 
 return {
 	floor = {
@@ -16,6 +17,7 @@ return {
 		line = Color3.fromRGB(116, 114, 122),
 		edge = { material = M.Basalt, color = Color3.fromRGB(30, 28, 32) },
 		tile = { material = M.CrackedLava, color = Color3.fromRGB(116, 56, 46) },
+		platform = { material = M.Basalt, color = Color3.fromRGB(62, 56, 58) }, -- crust rafts
 	},
 	rails = false,
 	scenery = function(ctx: any)
@@ -46,12 +48,16 @@ return {
 				B.drop(column, -24, 24, low - 30 - math.min(column.y0, column.y1), -10, M.Basalt)
 			end
 		end
-		-- The sea: Neon, so it glows, and lava, so falling in burns.
+		-- The sea: Neon, so it glows, and lava, so falling in burns. A shore of basalt at each
+		-- end, short of the first and last gaps, keeps its edge off the lands next door.
 		local sea = low - 10
 		local mid = (d0 + d1) / 2
+		for _, at in { d0 + SHORE / 2, d1 - SHORE / 2 } do
+			workspace.Terrain:FillBlock(CFrame.new(0, sea - 2, -at), Vector3.new(WIDE * 2, 8, SHORE), M.Basalt)
+		end
 		local lava = B.part({
 			Name = "LavaSea",
-			Size = Vector3.new(WIDE * 2, 1, d1 - d0),
+			Size = Vector3.new(WIDE * 2, 1, d1 - d0 - SHORE * 2 + 8),
 			CFrame = CFrame.new(0, sea, -mid),
 			Material = Enum.Material.Neon,
 			Color = LAVA,
@@ -73,7 +79,7 @@ return {
 			local p = Instance.new("PointLight")
 			p.Color = GLOW
 			p.Range = 60
-			p.Brightness = 3
+			p.Brightness = 1.2
 			p.Parent = light
 		end
 		-- Embers rising off the sea by the causeway (the emitter's own texture).
@@ -126,7 +132,7 @@ return {
 		local light = Instance.new("PointLight")
 		light.Color = GLOW
 		light.Range = 60
-		light.Brightness = 4
+		light.Brightness = 2
 		light.Parent = pool
 		for _, a in { -0.3, 0.22 } do
 			local top = Vector3.new(x + 46 * math.cos(a), y - 4, -d + 46 * math.sin(a))
