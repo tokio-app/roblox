@@ -94,8 +94,8 @@ function Hazards.start(track: Instance, hooks: Hooks)
 			d.Touched:Connect(function(hit)
 				local player = playerOf(hit)
 				if player and ready(d, player) then
-					-- Lava burns at once; water lets the splash show before you drown.
-					hooks.die(player, if kind == "water" then 0.8 else nil)
+					-- On touch, both: a jump out of the water must not buy time (the user's call).
+					hooks.die(player)
 				end
 			end)
 		elseif kind == "bumper" and d:IsA("BasePart") then

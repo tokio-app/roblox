@@ -27,8 +27,17 @@ local checkpoints = track:FindFirstChild("Checkpoints") :: Instance
 local finish = track:FindFirstChild("Finish") :: BasePart
 
 local CELEBRATE = 6 -- seconds of fireworks at the finish before the run starts over
--- Stuck this far under the course line for 1.5 s (a pit shallower than Course.DIE) ends the fall too.
-local PIT = 12
+-- A runner whose root is this far under the course line (feet about 7 studs under it) and who
+-- stands or swims on something there has fallen and hit bottom: they die on the spot, in any level,
+-- whatever its terrain. A fall with no bottom ends at Course.DIE.
+local BELOW = 4
+local AIRBORNE = {
+	[Enum.HumanoidStateType.Freefall] = true,
+	[Enum.HumanoidStateType.Jumping] = true,
+	[Enum.HumanoidStateType.FallingDown] = true,
+	[Enum.HumanoidStateType.Ragdoll] = true,
+	[Enum.HumanoidStateType.Flying] = true,
+}
 
 -- Each checkpoint's distance along the run, in order, and the finish's.
 local marks: { number } = {}
@@ -46,7 +55,6 @@ type State = {
 	startedAt: number?,
 	sentBack: number,
 	dying: boolean,
-	under: number?, -- since when they've been more than PIT under the course line
 	loaded: boolean, -- their wins came from the DataStore: only then are they saved
 	dirty: boolean, -- wins changed since the last save
 }
@@ -73,7 +81,6 @@ local function state(player: Player): State
 			startedAt = nil :: number?,
 			sentBack = 0,
 			dying = false,
-			under = nil :: number?,
 			loaded = false,
 			dirty = false,
 		}
@@ -240,9 +247,9 @@ task.spawn(function()
 			end
 			local d = -r.Position.Z
 			local under = Course.surface(layout, d) - r.Position.Y
-			s.under = if under > PIT then s.under or os.clock() else nil
-			local stuck = s.under ~= nil and os.clock() - s.under > 1.5
-			local out = under > Course.DIE or stuck or math.abs(r.Position.X) > Course.OUT
+			local humanoid = r.Parent and r.Parent:FindFirstChildOfClass("Humanoid")
+			local hitBottom = under > BELOW and humanoid ~= nil and not AIRBORNE[humanoid:GetState()]
+			local out = under > Course.DIE or hitBottom or math.abs(r.Position.X) > Course.OUT
 			if generated and os.clock() - s.sentBack > 1 and out then
 				die(player)
 			elseif not s.dying and not s.finished then
@@ -270,7 +277,7 @@ local function onCharacter(player: Player, character: Model)
 	character:WaitForChild("HumanoidRootPart")
 	task.defer(function()
 		local s = state(player)
-		s.sentBack, s.dying, s.under = os.clock(), false, nil
+		s.sentBack, s.dying = os.clock(), false
 		character:PivotTo(backTo(player))
 	end)
 end
