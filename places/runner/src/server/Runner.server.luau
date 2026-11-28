@@ -114,7 +114,7 @@ remote.OnServerEvent:Connect(function(player, what)
 	end
 end)
 
--- Falls and the start line, checked a few times a second.
+-- Falls, leaving the track (thrown over a rail, say) and the start line, a few times a second.
 task.spawn(function()
 	while true do
 		task.wait(0.15)
@@ -125,7 +125,8 @@ task.spawn(function()
 				continue
 			end
 			local d = -r.Position.Z
-			if generated and os.clock() - s.sentBack > 1 and r.Position.Y < Course.surface(layout, d) - Course.FALL then
+			local out = r.Position.Y < Course.surface(layout, d) - Course.FALL or math.abs(r.Position.X) > Course.OUT
+			if generated and os.clock() - s.sentBack > 1 and out then
 				sendBack(player)
 			elseif not s.startedAt and not s.finished and d > 0 then
 				s.startedAt = workspace:GetServerTimeNow()

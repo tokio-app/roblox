@@ -30,13 +30,13 @@ return {
 		B.fill(d0 - 320, y(d0), d0, y(d0), -WIDE, WIDE, -30, -1, M.Grass)
 
 		-- Ponds on the two longest flat stretches, one on each side.
-		local flats = {}
+		local flats: { any } = {}
 		for _, s in ctx.spans do
 			if (s.piece.kind or "floor") == "floor" and (s.piece.rise or 0) == 0 and s.piece.len >= 60 then
 				table.insert(flats, s)
 			end
 		end
-		table.sort(flats, function(a, b)
+		table.sort(flats, function(a: any, b: any)
 			return a.piece.len > b.piece.len
 		end)
 		local ponds = {}
@@ -79,6 +79,18 @@ return {
 				B.fill(s.d0 - 2, s.y0, s.d1 + 2, s.y1, -WIDE, WIDE, -7, 40, M.Air)
 				B.fill(s.d0 - 2, s.y0, s.d1 + 2, s.y1, -WIDE, WIDE, -9, -7, M.Mud)
 				B.fill(s.d0 - 2, s.y0, s.d1 + 2, s.y1, -WIDE, WIDE, -7, -2.5, M.Water)
+				-- Falling in is a fall: the water sends you back (Hazards.luau), before you can swim off.
+				local cf, len = B.along(0, s.d0 - 2, s.y0, s.d1 + 2, s.y1)
+				local creek = B.part({
+					Name = "Creek",
+					Size = Vector3.new(WIDE * 2, 7, len),
+					CFrame = cf * CFrame.new(0, -4.5, 0),
+					Transparency = 1,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = ctx.parent,
+				})
+				creek:SetAttribute("Hazard", "water")
 			end
 		end
 		local t = workspace.Terrain

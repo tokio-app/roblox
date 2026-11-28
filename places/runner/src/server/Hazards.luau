@@ -1,7 +1,7 @@
 --!strict
 -- Runs the map's moving and hazard parts in a game, found by their `Hazard` attribute (Build.luau
 -- sets them; a map saved from Studio keeps them): platforms that move, swinging blades, sweeper
--- bars, crumbling tiles, lava, cacti that bounce you and sliding sand.
+-- bars, crumbling tiles, lava and creeks, cacti that bounce you and sliding sand.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -90,7 +90,7 @@ function Hazards.start(track: Instance, hooks: Hooks)
 			if hub and hub:IsA("BasePart") then
 				table.insert(sweepers, swinging(d, hub, CFrame.new(hub.Position), "Bar"))
 			end
-		elseif kind == "lava" and d:IsA("BasePart") then
+		elseif (kind == "lava" or kind == "water") and d:IsA("BasePart") then
 			d.Touched:Connect(function(hit)
 				local player = playerOf(hit)
 				if player and ready(d, player) then

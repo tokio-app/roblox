@@ -17,6 +17,7 @@ Course.SPEED = 24 -- the runner's WalkSpeed
 Course.JUMP = 7.2 -- its JumpHeight
 Course.GRAVITY = 196.2
 Course.FALL = 12 -- this far under the course: back to the last checkpoint
+Course.OUT = Course.HALF + 2 -- this far off the center line, past the curbs and rails: back too
 -- How tall the things you jump stand over the floor (the map builds them this tall). A jump
 -- lifts the feet JUMP studs, so each stays well under it.
 Course.TALL = ({ hurdle = 3, wall = 4.5, fence = 3.5, rocks = 4, icewall = 4, sweeper = 2.6, lava = 0.4 } :: { [string]: number })
