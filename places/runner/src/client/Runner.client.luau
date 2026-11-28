@@ -10,6 +10,7 @@ local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 
 local shared = ReplicatedStorage:WaitForChild("Runner")
@@ -86,6 +87,52 @@ local winsLabel = make("TextLabel", {
 	TextColor3 = Theme.paper,
 	Text = winsText(0),
 })
+-- Hits left: three pips, one lost to each hit from a moving hazard, all back at a checkpoint. They
+-- stand in for Roblox's health bar.
+local pips: { Frame } = {}
+local life = make("Frame", {
+	LayoutOrder = 4,
+	AutomaticSize = Enum.AutomaticSize.XY,
+	BackgroundTransparency = 1,
+}, {
+	make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 5),
+	}),
+})
+for i = 1, 3 do
+	pips[i] = make("Frame", {
+		LayoutOrder = i,
+		Size = UDim2.fromOffset(10, 10),
+		BackgroundColor3 = Theme.rose,
+		Parent = life,
+	}, {
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		make("UIStroke", { Color = Theme.rose, Thickness = 1.5 }),
+	})
+end
+StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+
+local function showLife(health: number, max: number)
+	local left = math.clamp(math.ceil(health / (max / 3) - 1e-6), 0, 3)
+	for i, pip in pips do
+		pip.BackgroundTransparency = if i <= left then 0 else 1
+	end
+end
+local function watchLife(character: Model)
+	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	showLife(humanoid.Health, humanoid.MaxHealth)
+	humanoid.HealthChanged:Connect(function(health: number)
+		showLife(health, humanoid.MaxHealth)
+	end)
+end
+player.CharacterAdded:Connect(watchLife)
+if player.Character then
+	task.spawn(watchLife, player.Character)
+end
+
 local stroke = make("UIStroke", { Color = Theme.border, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 make("Frame", {
 	Name = "Hud",
@@ -106,6 +153,7 @@ make("Frame", {
 	levelLabel,
 	timeLabel,
 	winsLabel,
+	life,
 })
 
 -- The finish: the win, the run's time and your wins, over a bar that runs out when the run starts

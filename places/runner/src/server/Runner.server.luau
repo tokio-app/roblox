@@ -5,6 +5,7 @@
 -- DataStore), sets off fireworks and, a few seconds later, starts the run over. Tokio's gifts add
 -- obstacles and boosts through the kit and the events below.
 
+local CollectionService = game:GetService("CollectionService")
 local DataStoreService = game:GetService("DataStoreService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -28,6 +29,9 @@ local checkpoints = track:FindFirstChild("Checkpoints") :: Instance
 local finish = track:FindFirstChild("Finish") :: BasePart
 
 local CELEBRATE = 6 -- seconds of fireworks at the finish before the run starts over
+-- A moving hazard's hit takes a third of a runner's health, rounded up, so the third one kills (the
+-- user's call). Runners heal fully at each checkpoint; Roblox's slow regeneration is off.
+local HIT = 34
 -- A runner whose root is this far under the course line (feet about 7 studs under it) and who
 -- stands or swims on something there has fallen and hit bottom: they die on the spot, in any level,
 -- whatever its terrain. A fall with no bottom ends at Course.DIE.
@@ -56,6 +60,7 @@ type State = {
 	startedAt: number?,
 	sentBack: number,
 	dying: boolean,
+	hits: { [Instance]: number }, -- when each hazard last hit them
 	loaded: boolean, -- their wins came from the DataStore: only then are they saved
 	dirty: boolean, -- wins changed since the last save
 }
@@ -68,6 +73,30 @@ Players.RespawnTime = 1.5
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Run"
 remote.Parent = shared
+
+-- From the client: ("hit", part), a moving hazard's part touching the runner on their screen
+-- (Hits.client). It's a hazard of the course near where the server sees them, once in 0.8 s.
+remote.OnServerEvent:Connect(function(player: Player, what: any, part: any)
+	if what ~= "hit" or typeof(part) ~= "Instance" or not part:IsA("BasePart") then
+		return
+	end
+	if not CollectionService:HasTag(part, "RunnerHit") then
+		return
+	end
+	local s = states[player]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local r = character and character:FindFirstChild("HumanoidRootPart")
+	if not s or s.dying or s.finished or not humanoid or humanoid.Health <= 0 or not r or not r:IsA("BasePart") then
+		return
+	end
+	local now = os.clock()
+	if (r.Position - part.Position).Magnitude > 30 or now - (s.hits[part] or 0) < 0.8 then
+		return
+	end
+	s.hits[part] = now
+	humanoid:TakeDamage(HIT)
+end)
 
 local walls = Instance.new("Folder")
 walls.Name = "RunnerWalls"
@@ -82,6 +111,7 @@ local function state(player: Player): State
 			startedAt = nil :: number?,
 			sentBack = 0,
 			dying = false,
+			hits = {},
 			loaded = false,
 			dirty = false,
 		}
@@ -259,6 +289,9 @@ task.spawn(function()
 				while marks[s.reached + 1] and d >= marks[s.reached + 1] do
 					s.reached += 1
 					remote:FireClient(player, "gate", s.reached)
+					if humanoid and humanoid.Health > 0 then
+						humanoid.Health = humanoid.MaxHealth -- a checkpoint heals
+					end
 				end
 				if d >= finishAt then
 					finishRun(player)
@@ -276,6 +309,14 @@ local function onCharacter(player: Player, character: Model)
 	humanoid.WalkSpeed = Course.SPEED
 	humanoid.UseJumpPower = false
 	humanoid.JumpHeight = Course.JUMP
+	task.spawn(function()
+		-- Roblox's default Health script heals 1% a second: runners heal only at checkpoints, so
+		-- three hits always kill.
+		local regen = character:WaitForChild("Health", 5)
+		if regen and regen:IsA("Script") then
+			regen:Destroy()
+		end
+	end)
 	character:WaitForChild("HumanoidRootPart")
 	task.defer(function()
 		local s = state(player)
@@ -389,6 +430,21 @@ end)
 
 Tokio.event("remove_win", { en = "Remove a win", es = "Quitar una victoria" }, function(player: Player)
 	addWins(player, -1)
+end)
+
+-- Viewers' own hits: a third of the runner's health, like a hazard's, and a knock back.
+Tokio.event("hit", { en = "Take a hit", es = "Recibir un golpe" }, function(player: Player)
+	local s = states[player]
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if s and not s.finished and not s.dying and humanoid and humanoid.Health > 0 then
+		Tokio.push(player, Vector3.new(0, 38, 50))
+		humanoid:TakeDamage(HIT)
+	end
+end)
+
+-- Jumps at 40% for 6 s: too low for walls and gaps until it wears off.
+Tokio.event("heavy_feet", { en = "Heavy feet", es = "Pies de plomo" }, function(player: Player)
+	Tokio.effect(player, "heavy_feet", 6, { jump = 0.4 })
 end)
 
 Tokio.start()

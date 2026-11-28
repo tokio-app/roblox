@@ -271,6 +271,15 @@ function Map.build(): Model
 	start.Duration = 0
 	start.TopSurface = Enum.SurfaceType.Smooth
 	start.Parent = track
+	-- An invisible wall where the track begins, as tall as the rails' ends are far apart: the land
+	-- behind the start is scenery, not a way off the course.
+	Build.part({
+		Name = "BackWall",
+		Size = Vector3.new(Course.HALF * 2 + 4, 40, 2),
+		CFrame = CFrame.new(0, 20, -(Course.ORIGIN - 1)),
+		Transparency = 1,
+		Parent = floors,
+	})
 	Build.decor({
 		Name = "StartLine",
 		Size = Vector3.new(Course.HALF * 2, 0.2, 1.2),

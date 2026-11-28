@@ -1055,7 +1055,7 @@ local function shuttle(name: string, from: Vector3, to: Vector3, seconds: number
 	m:SetAttribute("Period", seconds + rest)
 	m:SetAttribute("Move", seconds / (seconds + rest))
 	m:SetAttribute("Phase", (from.Z % 11) / 11) -- neighbours out of step
-	m:SetAttribute("Push", Vector3.new(0, 30, 42)) -- up and back the way you came
+	m:SetAttribute("Push", Vector3.new(0, 38, 50)) -- up and back the way you came, hard enough to feel
 	if roll then
 		m:SetAttribute("Roll", roll)
 	end

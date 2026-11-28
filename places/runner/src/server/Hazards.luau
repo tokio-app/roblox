@@ -4,6 +4,7 @@
 -- bars, crumbling tiles, lava and creeks, cacti that bounce you and sliding sand, rolling boulders
 -- and barrels, cannonballs, laser gates, bounce pads and caramel.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -24,7 +25,6 @@ type Shuttle = {
 	period: number,
 	move: number,
 	phase: number,
-	push: Vector3,
 	roll: number?,
 	parts: { { part: BasePart, offset: CFrame, shown: number } },
 	body: BasePart?,
@@ -33,6 +33,16 @@ type Shuttle = {
 type Laser = { zone: BasePart, beams: { BasePart }, period: number, on: number, warn: number, phase: number, look: number }
 
 local COOLDOWN = 0.8
+
+-- The moving parts that hit (swing blades, sweeper bars, rollers and cannonballs) are judged on the
+-- runner's own screen, by Hits.client: the server's view of a runner trails it, so a boulder could
+-- pass through them here. Tagged, with the kind of knock they give.
+local function mark(part: BasePart?, kind: string)
+	if part then
+		part:SetAttribute("Hit", kind)
+		CollectionService:AddTag(part, "RunnerHit")
+	end
+end
 
 local function playerOf(hit: BasePart): Player?
 	return Players:GetPlayerFromCharacter(hit.Parent)
@@ -101,12 +111,16 @@ function Hazards.start(track: Instance, hooks: Hooks)
 		elseif kind == "swing" and d:IsA("Model") then
 			local pivot = d:FindFirstChild("Pivot")
 			if pivot and pivot:IsA("BasePart") then
-				table.insert(swings, swinging(d, pivot, pivot.CFrame, "Blade"))
+				local s = swinging(d, pivot, pivot.CFrame, "Blade")
+				table.insert(swings, s)
+				mark(s.blade, "swing")
 			end
 		elseif kind == "sweeper" and d:IsA("Model") then
 			local hub = d:FindFirstChild("Hub")
 			if hub and hub:IsA("BasePart") then
-				table.insert(sweepers, swinging(d, hub, CFrame.new(hub.Position), "Bar"))
+				local s = swinging(d, hub, CFrame.new(hub.Position), "Bar")
+				table.insert(sweepers, s)
+				mark(s.blade, "sweeper")
 			end
 		elseif (kind == "lava" or kind == "water") and d:IsA("BasePart") then
 			d.Touched:Connect(function(hit)
@@ -120,7 +134,7 @@ function Hazards.start(track: Instance, hooks: Hooks)
 			d.Touched:Connect(function(hit)
 				local player = playerOf(hit)
 				if player and ready(d, player) then
-					hooks.push(player, Vector3.new(0, 28, 40)) -- up and back the way they came (+Z)
+					hooks.push(player, Vector3.new(0, 40, 55)) -- up and back the way they came (+Z)
 				end
 			end)
 		elseif kind == "drift" and d:IsA("BasePart") then
@@ -160,7 +174,7 @@ function Hazards.start(track: Instance, hooks: Hooks)
 				end
 			end)
 		elseif kind == "shuttle" and d:IsA("Model") then
-			local from, to, push = d:GetAttribute("From"), d:GetAttribute("To"), d:GetAttribute("Push")
+			local from, to = d:GetAttribute("From"), d:GetAttribute("To")
 			if typeof(from) == "Vector3" and typeof(to) == "Vector3" then
 				local s: Shuttle = {
 					from = from,
@@ -168,7 +182,6 @@ function Hazards.start(track: Instance, hooks: Hooks)
 					period = tonumber(d:GetAttribute("Period")) or 3,
 					move = tonumber(d:GetAttribute("Move")) or 1,
 					phase = tonumber(d:GetAttribute("Phase")) or 0,
-					push = if typeof(push) == "Vector3" then push else Vector3.new(0, 30, 42),
 					roll = tonumber(d:GetAttribute("Roll")),
 					parts = {},
 					body = nil,
@@ -184,6 +197,7 @@ function Hazards.start(track: Instance, hooks: Hooks)
 					end
 				end
 				table.insert(shuttles, s)
+				mark(s.body, "roller")
 			end
 		elseif kind == "laser" and d:IsA("Model") then
 			local zone = d:FindFirstChild("Zone")
@@ -222,10 +236,6 @@ function Hazards.start(track: Instance, hooks: Hooks)
 			m.part.CFrame = m.origin + m.axis * (m.travel * math.sin(a))
 			m.part.AssemblyLinearVelocity = m.axis * (m.travel * w * math.cos(a))
 		end
-		if #swings == 0 and #sweepers == 0 then
-			return
-		end
-		local players = roots()
 		for _, s in swings do
 			local model = s.model
 			local pivot = model:FindFirstChild("Pivot") :: BasePart
@@ -236,16 +246,6 @@ function Hazards.start(track: Instance, hooks: Hooks)
 			for _, p in s.parts do
 				p.part.CFrame = frame * p.offset
 			end
-			local blade = s.blade
-			if blade then
-				-- Pushed the way the blade moves: across the track.
-				local side = if math.cos(a) > 0 then 1 else -1
-				for player, root in players do
-					if touching(blade, root) and ready(blade, player) then
-						hooks.push(player, Vector3.new(side * 45, 30, 0))
-					end
-				end
-			end
 		end
 		for _, s in sweepers do
 			local hub = s.model:FindFirstChild("Hub") :: BasePart
@@ -253,17 +253,6 @@ function Hazards.start(track: Instance, hooks: Hooks)
 			local frame = CFrame.new(hub.Position) * CFrame.Angles(0, 2 * math.pi * t / period, 0)
 			for _, p in s.parts do
 				p.part.CFrame = frame * p.offset
-			end
-			local bar = s.blade
-			if bar then
-				for player, root in players do
-					if touching(bar, root) and ready(bar, player) then
-						local away = root.Position - hub.Position
-						away = Vector3.new(away.X, 0, away.Z)
-						away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
-						hooks.push(player, away * 30 + Vector3.new(0, 32, 0))
-					end
-				end
 			end
 		end
 	end)
@@ -283,6 +272,9 @@ function Hazards.start(track: Instance, hooks: Hooks)
 				for _, p in s.parts do
 					p.part.Transparency = if shown then p.shown else 1
 				end
+				if s.body then
+					s.body:SetAttribute("Off", not shown) -- out of the way: no hits
+				end
 			end
 			if not shown then
 				continue
@@ -296,14 +288,6 @@ function Hazards.start(track: Instance, hooks: Hooks)
 			end
 			for _, p in s.parts do
 				p.part.CFrame = frame * p.offset
-			end
-			local body = s.body
-			if body then
-				for player, root in players do
-					if touching(body, root) and ready(body, player) then
-						hooks.push(player, s.push)
-					end
-				end
 			end
 		end
 		for _, l in lasers do
