@@ -1,0 +1,48 @@
+{
+  "className": "Model",
+  "children": [
+    {
+      "name": "Base",
+      "className": "Part",
+      "properties": {
+        "Size": [3, 0.4, 3],
+        "CFrame": { "CFrame": { "position": [0, 0.2, 0], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } },
+        "Color": [0.98, 0.45, 0.09],
+        "Material": "SmoothPlastic"
+      }
+    },
+    {
+      "name": "Low",
+      "className": "Part",
+      "properties": {
+        "Shape": "Cylinder",
+        "Size": [1.2, 2.2, 2.2],
+        "CFrame": { "CFrame": { "position": [0, 1, 0], "orientation": [[0, -1, 0], [1, 0, 0], [0, 0, 1]] } },
+        "Color": [0.98, 0.45, 0.09],
+        "Material": "SmoothPlastic"
+      }
+    },
+    {
+      "name": "Stripe",
+      "className": "Part",
+      "properties": {
+        "Shape": "Cylinder",
+        "Size": [1.2, 1.7, 1.7],
+        "CFrame": { "CFrame": { "position": [0, 2.2, 0], "orientation": [[0, -1, 0], [1, 0, 0], [0, 0, 1]] } },
+        "Color": [0.95, 0.96, 0.98],
+        "Material": "SmoothPlastic"
+      }
+    },
+    {
+      "name": "Tip",
+      "className": "Part",
+      "properties": {
+        "Shape": "Cylinder",
+        "Size": [1.2, 1.1, 1.1],
+        "CFrame": { "CFrame": { "position": [0, 3.4, 0], "orientation": [[0, -1, 0], [1, 0, 0], [0, 0, 1]] } },
+        "Color": [0.98, 0.45, 0.09],
+        "Material": "SmoothPlastic"
+      }
+    }
+  ]
+}

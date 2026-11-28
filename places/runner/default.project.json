@@ -1,0 +1,25 @@
+{
+  "name": "Runner",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Tokio": { "$path": "../../kit/shared" }
+    },
+    "ServerScriptService": {
+      "Tokio": { "$path": "../../kit/server" },
+      "Runner": { "$path": "src/server" }
+    },
+    "ServerStorage": {
+      "Tokio": {
+        "$className": "Folder",
+        "Spawns": { "$path": "models/Spawns", "$ignoreUnknownInstances": true },
+        "Tools": { "$path": "models/Tools", "$ignoreUnknownInstances": true }
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Tokio": { "$path": "../../kit/client" }
+      }
+    }
+  }
+}

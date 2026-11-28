@@ -1,0 +1,10 @@
+{
+  "className": "Part",
+  "properties": {
+    "Size": [1, 1, 2],
+    "Color": [0.38, 0.65, 0.98],
+    "Material": "Neon",
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+  }
+}
