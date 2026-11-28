@@ -20,7 +20,7 @@ return {
 			},
 		},
 		{ len = 90 }, -- halfway
-		{ len = 60, lanes = { 2 }, width = 8 }, -- the bridge
+		{ len = 60, lanes = { 2 }, width = 6 }, -- the bridge
 		{ kind = "gap", len = 9, rise = 2 },
 		{ len = 60 },
 		{ kind = "crumble", len = 68 },
@@ -31,6 +31,7 @@ return {
 	},
 	things = {
 		{ kind = "rocks", at = 20, lanes = { 2 } },
+		{ kind = "lava", at = 14, lanes = { 1, 3 }, len = 12 },
 		{ kind = "sweeper", at = 82 },
 		{ kind = "rocks", at = 187, lanes = { 1, 3 } }, -- into the middle for the rafts
 		{ kind = "lava", at = 272, lanes = { 2 }, len = 14 },
@@ -38,7 +39,7 @@ return {
 		{ kind = "sweeper", at = 440 },
 		{ kind = "lava", at = 460, lanes = { 1, 3 }, len = 10 },
 		{ kind = "rocks", at = 560, lanes = { 1, 3 } },
-		{ kind = "sweeper", at = 620 },
+		{ kind = "sweeper", at = 625 }, -- its bar stops 15 studs past the landing
 	},
 	air = {
 		color = { 92, 76, 78 },
