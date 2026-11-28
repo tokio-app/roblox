@@ -45,3 +45,4 @@ Rojo and Luau's CLI are pinned in `rokit.toml`; `.tools/` (git-ignored) holds th
 - Nothing is sold for TikTok gifts or any other off-Roblox payment.
 - Commits follow Conventional Commits (`feat:`, `fix:`), with no co-author or "Generated with" lines.
 - The client owns its character's physics, so launches and knockbacks go to it over the `Push` remote.
+- No two parts of different colour or material may have faces in one plane: they flicker (z-fighting). Make one stand a little proud, short or inside of the other (0.05 studs or more), and run `scripts/zfight.luau` in a playtest's server after changing the map; it must print "none".
