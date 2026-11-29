@@ -317,6 +317,29 @@ local function onCharacter(player: Player, character: Model)
 	humanoid.UseJumpPower = false
 	humanoid.JumpHeight = Course.JUMP
 	task.spawn(function()
+		-- Everyone runs in Roblox's standard body (the user's call): the course's jumps and blocks
+		-- are made for it, and long legs step right over a 3-stud crate.
+		local ok, err = pcall(function()
+			if not character:IsDescendantOf(workspace) then
+				character.AncestryChanged:Wait()
+			end
+			local desc = humanoid:GetAppliedDescription()
+			local scales = { desc.HeightScale, desc.WidthScale, desc.DepthScale, desc.HeadScale, desc.BodyTypeScale, desc.ProportionScale }
+			local standard = { 1, 1, 1, 1, 0, 0 }
+			for i, v in scales do
+				if math.abs(v - standard[i]) > 1e-3 then
+					desc.HeightScale, desc.WidthScale, desc.DepthScale, desc.HeadScale = 1, 1, 1, 1
+					desc.BodyTypeScale, desc.ProportionScale = 0, 0
+					humanoid:ApplyDescription(desc)
+					return
+				end
+			end
+		end)
+		if not ok then
+			warn(`[Runner] standard body for {player.UserId} not applied: {err}`)
+		end
+	end)
+	task.spawn(function()
 		-- Roblox's default Health script heals 1% a second: runners heal only at checkpoints, so
 		-- three hits always kill.
 		local regen = character:WaitForChild("Health", 5)

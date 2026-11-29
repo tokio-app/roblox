@@ -353,8 +353,10 @@ function THINGS.hurdle(t, parent)
 		CFrame = f,
 		Material = M.Wood,
 		Color = Color3.fromRGB(122, 82, 52),
+		CanCollide = false, -- round, it lifts a runner over like a ramp: the box below blocks
 		Parent = parent,
 	})
+	Build.part({ Name = "HurdleBlock", Size = Vector3.new(w, h, h), CFrame = f, Transparency = 1, Parent = parent })
 	for _, side in { -1, 1 } do
 		Build.decor({
 			Name = "Rings",
@@ -1405,7 +1407,9 @@ end
 function THINGS.pipe(t, parent)
 	local d, w, cx = 2.4, t.x1 - t.x0 - 1, (t.x0 + t.x1) / 2
 	local h = TALL.pipe - d / 2
-	Build.part({ Name = "Pipe", Shape = CYLINDER, Size = Vector3.new(w, d, d), CFrame = onThing(t, cx, h), Material = M.Metal, Color = Color3.fromRGB(120, 128, 140), Parent = parent })
+	-- Round, it lifts a runner over like a ramp: the box under it blocks instead.
+	Build.part({ Name = "Pipe", Shape = CYLINDER, Size = Vector3.new(w, d, d), CFrame = onThing(t, cx, h), Material = M.Metal, Color = Color3.fromRGB(120, 128, 140), CanCollide = false, Parent = parent })
+	Build.part({ Name = "PipeBlock", Size = Vector3.new(w, TALL.pipe, d), CFrame = onThing(t, cx, TALL.pipe / 2), Transparency = 1, Parent = parent })
 	for _, x in centers(t) do
 		for _, dx in { -3, 3 } do
 			Build.decor({ Name = "Band", Shape = CYLINDER, Size = Vector3.new(1, d + 0.2, d + 0.2), CFrame = onThing(t, x + dx, h), Material = MARK, Color = HAZARD, Parent = parent })
