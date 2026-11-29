@@ -13,7 +13,12 @@ local Theme = require(game:GetService("ReplicatedStorage"):WaitForChild("Tokio")
 local Steps = {}
 
 export type Context = {
-	config: { spawnAhead: number, aheadDirection: Vector3?, spawnLifetime: number },
+	config: {
+		spawnAhead: number,
+		aheadDirection: Vector3?,
+		spawnLifetime: number,
+		onSpawn: ((Player, Instance, string) -> ())?,
+	},
 	events: { [string]: { handler: (Player, string) -> () } },
 	message: RemoteEvent,
 	push: RemoteEvent,
@@ -163,6 +168,9 @@ function Steps.hooks(player: Player, stopped: () -> boolean, ctx: Context): Play
 		end
 		copy.Parent = spawnFolder()
 		Debris:AddItem(copy, ctx.config.spawnLifetime)
+		if ctx.config.onSpawn then
+			task.spawn(ctx.config.onSpawn, player, copy, step.model)
+		end
 		return nil
 	end
 

@@ -44,9 +44,18 @@ export type Config = {
 	aheadDirection: Vector3?,
 	-- Seconds before a spawned model goes away.
 	spawnLifetime: number?,
+	-- Gives each spawned copy its part in the place, once it's placed: the target player, the
+	-- copy (in Workspace, its name maybe a viewer's) and its model's name.
+	onSpawn: ((player: Player, copy: Instance, model: string) -> ())?,
 }
 
-local config = { name = "Tokio game", spawnAhead = 8, aheadDirection = nil :: Vector3?, spawnLifetime = 60 }
+local config = {
+	name = "Tokio game",
+	spawnAhead = 8,
+	aheadDirection = nil :: Vector3?,
+	spawnLifetime = 60,
+	onSpawn = nil :: ((Player, Instance, string) -> ())?,
+}
 local events: { [string]: { label: { en: string, es: string }, handler: (Player, string) -> () } } = {}
 local eventOrder: { string } = {}
 local started = false
@@ -73,7 +82,7 @@ end
 function Tokio.configure(options: Config)
 	assert(not started, "Tokio.configure must come before Tokio.start")
 	for k, v in options :: any do
-		assert(k == "name" or k == "spawnAhead" or k == "aheadDirection" or k == "spawnLifetime", `unknown option {k}`)
+		assert(k == "name" or k == "spawnAhead" or k == "aheadDirection" or k == "spawnLifetime" or k == "onSpawn", `unknown option {k}`)
 		;(config :: any)[k] = v
 	end
 end
