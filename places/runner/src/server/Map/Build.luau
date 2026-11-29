@@ -1069,25 +1069,29 @@ end
 
 -- Something that rolls or flies from `from` to `to` in `seconds`, then waits `rest` hidden, again
 -- and again (Hazards.luau moves it): its parts go in the model, built at `from`, and the one
--- named `Body` knocks you back. `roll` is its radius when it rolls.
+-- named `Body` knocks you back. `roll` is its radius when it rolls: then it first rises out of a
+-- hole and at the end sinks into one, RISE seconds each, out of its rest.
+local RISE = 0.25
 local function shuttle(name: string, from: Vector3, to: Vector3, seconds: number, rest: number, roll: number?, parent: Instance): Model
 	local m = Build.model(name, parent)
+	local out = if roll then seconds + 2 * RISE else seconds
 	m:SetAttribute("Hazard", "shuttle")
 	m:SetAttribute("From", from)
 	m:SetAttribute("To", to)
 	m:SetAttribute("Period", seconds + rest)
-	m:SetAttribute("Move", seconds / (seconds + rest))
+	m:SetAttribute("Move", out / (seconds + rest))
 	m:SetAttribute("Phase", (from.Z % 11) / 11) -- neighbours out of step
 	m:SetAttribute("Push", Vector3.new(0, 38, 50)) -- up and back the way you came, hard enough to feel
 	if roll then
 		m:SetAttribute("Roll", roll)
+		m:SetAttribute("Rise", RISE / out) -- the share of its time out spent rising, and sinking
 	end
 	return m
 end
 
--- Yellow lines along the edges of a rolling thing's lane, `len` on from the thing, and a dark
--- hole at each end of each lane for something of radius `r`: it rises out of one and sinks
--- into the other (Hazards.luau).
+-- Yellow lines along the edges of a rolling thing's lane, `len` on from the thing, and a hole at
+-- each end of each lane, wide enough for all of a thing that reaches `r` from its center: it
+-- rises straight out of one and sinks into the other (Hazards.luau).
 local function trail(t: any, len: number, r: number, parent: Instance)
 	for _, x in { t.x0 + 0.8, t.x1 - 0.8 } do
 		Build.decor({
@@ -1101,15 +1105,10 @@ local function trail(t: any, len: number, r: number, parent: Instance)
 	end
 	for _, x in centers(t) do
 		for _, dz in { 0, len } do
-			Build.decor({
-				Name = "Hole",
-				Shape = CYLINDER,
-				Size = Vector3.new(0.1, r * 2 + 1.2, r * 2 + 1.2),
-				CFrame = onThing(t, x, 0.12) * CFrame.new(0, 0, -dz) * UPRIGHT,
-				Material = M.SmoothPlastic,
-				Color = Color3.fromRGB(16, 14, 14),
-				Parent = parent,
-			})
+			-- Black Neon, which no light shades, reads as a way down; the rim, as its edge.
+			local at = onThing(t, x, 0) * CFrame.new(0, 0, -dz)
+			Build.decor({ Name = "Rim", Shape = CYLINDER, Size = Vector3.new(0.1, r * 2 + 2, r * 2 + 2), CFrame = at * CFrame.new(0, 0.07, 0) * UPRIGHT, Material = M.Slate, Color = Color3.fromRGB(62, 58, 54), Parent = parent })
+			Build.decor({ Name = "Hole", Shape = CYLINDER, Size = Vector3.new(0.1, r * 2 + 0.8, r * 2 + 0.8), CFrame = at * CFrame.new(0, 0.14, 0) * UPRIGHT, Material = NEON, Color = Color3.new(0, 0, 0), Parent = parent })
 		end
 	end
 end
@@ -1227,7 +1226,7 @@ function THINGS.barrel(t, parent)
 			Build.decor({ Name = "Hoop", Shape = CYLINDER, Size = Vector3.new(0.5, r * 2 + 0.2, r * 2 + 0.2), CFrame = at * CFrame.new(dx, 0, 0), Material = MARK, Color = HAZARD, Parent = m })
 		end
 	end
-	trail(t, len, r, parent)
+	trail(t, len, math.sqrt(2.5 ^ 2 + r ^ 2), parent) -- out to its body's corners
 end
 
 -- A cannon off the dock's left side firing a ball across it, its line dashed on the planks.

@@ -26,6 +26,7 @@ type Shuttle = {
 	move: number,
 	phase: number,
 	roll: number?,
+	rise: number,
 	parts: { { part: BasePart, offset: CFrame, shown: number } },
 	body: BasePart?,
 	shown: boolean,
@@ -183,6 +184,7 @@ function Hazards.start(track: Instance, hooks: Hooks)
 					move = tonumber(d:GetAttribute("Move")) or 1,
 					phase = tonumber(d:GetAttribute("Phase")) or 0,
 					roll = tonumber(d:GetAttribute("Roll")),
+					rise = tonumber(d:GetAttribute("Rise")) or 0,
 					parts = {},
 					body = nil,
 					shown = true,
@@ -280,17 +282,18 @@ function Hazards.start(track: Instance, hooks: Hooks)
 				continue
 			end
 			local u = k / s.move
-			local at = s.from:Lerp(s.to, u)
-			local roll = s.roll
-			if roll then
-				-- Up out of its hole at the far end, down into the one at the near end.
-				local e = 0.12
-				at -= Vector3.new(0, 2 * roll * math.max(0, 1 - u / e, (u - 1 + e) / e), 0)
+			local roll, along, drop = s.roll, u, 0
+			if roll and s.rise > 0 then
+				-- Straight up out of its hole at the far end, then rolling, then straight down into the
+				-- one at the near end: moving along under the floor, it would show through it.
+				local e = s.rise
+				along = math.clamp((u - e) / (1 - 2 * e), 0, 1)
+				drop = 2 * roll * math.max(0, 1 - u / e, (u - 1 + e) / e)
 			end
-			local frame = CFrame.new(at)
+			local frame = CFrame.new(s.from:Lerp(s.to, along) - Vector3.new(0, drop, 0))
 			if roll then
 				-- Rolling on the ground: turning about the axis across its way.
-				frame *= CFrame.fromAxisAngle(Vector3.yAxis:Cross((s.to - s.from).Unit), (at - s.from).Magnitude / roll)
+				frame *= CFrame.fromAxisAngle(Vector3.yAxis:Cross((s.to - s.from).Unit), (s.to - s.from).Magnitude * along / roll)
 			end
 			for _, p in s.parts do
 				p.part.CFrame = frame * p.offset
