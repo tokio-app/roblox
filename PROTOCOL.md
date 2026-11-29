@@ -104,14 +104,15 @@ Result codes, translated by Tokio (an English `message` may follow, for logs onl
 
 ## The games' lists: kit → Tokio
 
-Sorted map `tokio-places`, key `<placeId>`, written by the place's servers when they start and every 10 min, expiry 1 h:
+Sorted map `tokio-places`, key `<placeId>`, written by the place's servers when they start and every 10 min, expiry 45 days (MemoryStore's longest), so Tokio lists a game's names while nobody plays it:
 
 ```json
-{ "v": 1, "kit": "0.1.0", "name": "Runner", "models": ["Wall", "Barrel"], "tools": ["Boost"], "events": [{ "id": "wall", "label": { "en": "Wall ahead", "es": "Muro adelante" } }] }
+{ "v": 1, "kit": "0.1.0", "name": "Runner", "models": ["Wall", "Barrel"], "tools": ["Boost"], "events": [{ "id": "wall", "label": { "en": "Wall ahead", "es": "Muro adelante" }, "text": true }, { "id": "slow_motion", "label": { "en": "Slow motion", "es": "Cámara lenta" }, "text": false }] }
 ```
 
 - At most 100 models, 100 tools and 50 events. Names and ids are at most 40 characters; labels at most 60.
 - `name` is for logs: Tokio names its games from its own locale files.
+- An event's `text` says whether it shows the step's text (in the kit, its handler takes a second parameter). Tokio offers a text box only then, and also when a list doesn't say.
 
 ## Pairing: kit → Tokio
 

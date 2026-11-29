@@ -32,7 +32,7 @@ local HEARTBEAT_EXPIRY = 30
 -- long without a message from it, the player sees the pairing panel again.
 local LINK_TTL = 150
 local PLACES_EVERY = 600
-local PLACES_EXPIRY = 3600
+local PLACES_EXPIRY = 45 * 24 * 3600 -- MemoryStore's longest: Tokio lists a game's names while nobody plays it
 local MAX_LISTED = { models = 100, tools = 100, events = 50 }
 
 export type Config = {
@@ -56,7 +56,7 @@ local config = {
 	spawnLifetime = 60,
 	onSpawn = nil :: ((Player, Instance, string) -> ())?,
 }
-local events: { [string]: { label: { en: string, es: string }, handler: (Player, string) -> () } } = {}
+local events: { [string]: { label: { en: string, es: string }, handler: (Player, string) -> (), text: boolean } } = {}
 local eventOrder: { string } = {}
 local started = false
 
@@ -88,7 +88,8 @@ function Tokio.configure(options: Config)
 end
 
 -- Registers one of the place's own events. `handler` gets the target player and the step's
--- text, already filtered ("" when there's none or the filter failed).
+-- text, already filtered ("" when there's none or the filter failed). A handler that takes no
+-- text (one parameter) tells Tokio the event ignores it: its actions get no text box.
 function Tokio.event(id: string, label: { en: string, es: string }, handler: (player: Player, text: string) -> ())
 	local n = chars(id)
 	assert(n and n >= 1 and n <= 40, "an event id has 1 to 40 characters")
@@ -101,7 +102,8 @@ function Tokio.event(id: string, label: { en: string, es: string }, handler: (pl
 		assert(#eventOrder < MAX_LISTED.events, "a place has at most 50 events")
 		table.insert(eventOrder, id)
 	end
-	events[id] = { label = { en = label.en, es = label.es }, handler = handler }
+	local params, vararg = debug.info(handler, "a")
+	events[id] = { label = { en = label.en, es = label.es }, handler = handler, text = params >= 2 or vararg }
 end
 
 -- Starts a timed effect on the player's character: a built-in one (`speed`, `freeze`...) or the
@@ -300,7 +302,7 @@ end
 local function writePlaces()
 	local list = {}
 	for _, id in eventOrder do
-		table.insert(list, { id = id, label = events[id].label })
+		table.insert(list, { id = id, label = events[id].label, text = events[id].text })
 	end
 	local value = {
 		v = 1,
