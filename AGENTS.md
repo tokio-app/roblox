@@ -23,7 +23,7 @@ Rojo and Luau's CLI are pinned in `rokit.toml`; `.tools/` (git-ignored) holds th
 - `kit/server/`: the `Tokio` module places require (ServerScriptService). `core/` holds the pure modules (`Protocol`, `Queue`, `Play`): no Roblox globals, so the tests run them outside Roblox. The rest needs Roblox.
 - `kit/client/`: the pairing panel, the on-screen messages and pushes, and Studio's dev panel (StarterPlayerScripts)
 - `kit/shared/`: `ReplicatedStorage.Tokio`, where the server adds its remotes; `Theme` copies Tokio's tokens (`../tokio/src/ui/styles/tokens.css`)
-- `places/<game>/`: one game each, with its Rojo project, its models in `models/` and its own events in `src/`. The runner builds its map from code: `src/shared/` (ReplicatedStorage.Runner) holds the pure `Course` and each level's data, `src/server/Map/` the builders and each level's look, `src/client/` its screen. A map saved in the place from Studio wins over the code's.
+- `places/<game>/`: one game each, with its Rojo project, its models in `models/` and its own events in `src/`. The runner builds its map from code: `src/shared/` (ReplicatedStorage.Runner) holds the pure `Course` and each level's data, `src/server/Map/` the builders and each level's look, `src/server/Spawns.luau` what the kit's spawns do there (Tokio.configure's `onSpawn`), `src/client/` its screen. A map saved in the place from Studio wins over the code's.
 - `tests/`: Luau tests of `kit/server/core` and the runner's `Course`; a new test file goes in `tests/run.luau`'s list
 - `scripts/publish.mjs`: Open Cloud place publishing, no dependencies
 

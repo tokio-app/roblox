@@ -18,6 +18,7 @@ local shared = ReplicatedStorage:WaitForChild("Runner")
 local Course = require(shared:WaitForChild("Course")) :: any
 local Map = require(script.Parent:WaitForChild("Map")) :: any
 local Hazards = require(script.Parent:WaitForChild("Hazards")) :: any
+local Spawns = require(script.Parent:WaitForChild("Spawns")) :: any
 
 local AHEAD = Vector3.new(0, 0, -1)
 local track = Map.get()
@@ -96,6 +97,12 @@ remote.OnServerEvent:Connect(function(player: Player, what: any, part: any)
 	end
 	s.hits[part] = now
 	humanoid:TakeDamage(HIT)
+	if part:GetAttribute("Breaks") then
+		local thing = part:FindFirstAncestorWhichIsA("Model")
+		if thing then
+			thing:Destroy()
+		end
+	end
 end)
 
 local walls = Instance.new("Folder")
@@ -350,7 +357,12 @@ Players.PlayerRemoving:Connect(function(player)
 	states[player] = nil
 end)
 
-Tokio.configure({ name = "Runner", spawnAhead = 40, aheadDirection = AHEAD })
+Tokio.configure({
+	name = "Runner",
+	spawnAhead = 40,
+	aheadDirection = AHEAD,
+	onSpawn = Spawns.start(track, layout, { effect = Tokio.effect }),
+})
 
 Tokio.event("wall", { en = "Wall ahead", es = "Muro adelante" }, function(player: Player, text: string)
 	local r = root(player)
