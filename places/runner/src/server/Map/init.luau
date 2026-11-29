@@ -298,6 +298,18 @@ function Map.build(): Model
 	gate(course.finish, "Finish", track, gates, true)
 
 	track.Parent = workspace
+	-- The hazard marks are plain yellow (Build.MARK), but in a level at night (its air's clock
+	-- before 6 or after 18) plain yellow goes dark against the sky: there they glow.
+	for _, p in track:GetDescendants() do
+		if p:IsA("BasePart") and p.Material == Build.MARK and p.Color == Build.HAZARD then
+			local entry = course.levels[Course.levelAt(course, -p.Position.Z)]
+			local clock = entry and entry.level.air.clock
+			if clock and (clock < 6 or clock > 18) then
+				p.Material = Enum.Material.Neon
+			end
+		end
+	end
+
 	print(`[Runner] map built in {math.floor((os.clock() - started) * 1000)} ms`)
 	return track
 end

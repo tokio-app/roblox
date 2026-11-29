@@ -148,6 +148,9 @@ end
 local function lanesIn(x0: number, x1: number): { number }
 	local list = {}
 	for _, x in Course.LANES do
+-- The hazard mark's yellow is plain: in Neon it bloomed into a glow that was too much (the user's call).
+local MARK = Enum.Material.SmoothPlastic
+Build.MARK = MARK -- Map.build lights them up in a level at night
 		if x > x0 and x < x1 then
 			table.insert(list, x)
 		end
@@ -281,7 +284,7 @@ function Build.lip(s: any, d: number, parent: Instance)
 		Name = "Lip",
 		Size = Vector3.new(s.x1 - s.x0 - 0.2, 0.1, len),
 		CFrame = cf * CFrame.new(0, 0.15, 0),
-		Material = NEON,
+		Material = MARK,
 		Color = HAZARD,
 		Parent = parent,
 	})
@@ -349,7 +352,7 @@ local function disc(t: any, x: number, r: number, parent: Instance)
 		Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(0.1, r * 2, r * 2),
 		CFrame = on(t, x, 0.07) * UP,
-		Material = NEON,
+		Material = MARK,
 		Color = HAZARD,
 		Parent = parent,
 	})
@@ -394,7 +397,7 @@ function THINGS.hurdle(t, parent)
 				Shape = Enum.PartType.Cylinder,
 				Size = Vector3.new(0.7, h + 0.15, h + 0.15),
 				CFrame = f * CFrame.new(x + dx - cx, 0, 0),
-				Material = NEON,
+				Material = MARK,
 				Color = HAZARD,
 				Parent = parent,
 			})
@@ -438,7 +441,7 @@ local function block(t: any, name: string, tall: number, material: Enum.Material
 		Name = name .. "Top",
 		Size = Vector3.new(w + 0.2, top, thick + 0.3),
 		CFrame = on(t, cx, tall - top / 2),
-		Material = NEON,
+		Material = MARK,
 		Color = HAZARD,
 		Parent = parent,
 	})
@@ -490,7 +493,7 @@ function THINGS.fence(t, parent)
 			Parent = parent,
 		})
 	end
-	Build.part({ Name = "FenceTop", Size = Vector3.new(w, 0.5, 0.8), CFrame = on(t, cx, h - 0.25), Material = NEON, Color = HAZARD, Parent = parent })
+	Build.part({ Name = "FenceTop", Size = Vector3.new(w, 0.5, 0.8), CFrame = on(t, cx, h - 0.25), Material = MARK, Color = HAZARD, Parent = parent })
 	local n = math.floor(w / 2)
 	for i = 0, n do
 		local x = cx - w / 2 + 0.4 + (w - 0.8) * i / n
@@ -669,7 +672,7 @@ function THINGS.swing(t, parent)
 		Name = "BeamMark",
 		Size = Vector3.new(Course.HALF * 2 + 6.6, 0.5, 2),
 		CFrame = CFrame.new(0, top - 0.2, -t.d),
-		Material = NEON,
+		Material = MARK,
 		Color = HAZARD,
 		Parent = parent,
 	})
@@ -710,7 +713,7 @@ function THINGS.swing(t, parent)
 			Name = "Edge",
 			Size = Vector3.new(0.5, 5, 1),
 			CFrame = head * CFrame.new(side * 3.35, 0, 0),
-			Material = NEON,
+			Material = MARK,
 			Color = HAZARD,
 			Parent = m,
 		})
@@ -746,7 +749,7 @@ function THINGS.sweeper(t, parent)
 		Shape = Enum.PartType.Ball,
 		Size = Vector3.one * 1.6,
 		CFrame = CFrame.new(0, t.y + 3.3, -t.d),
-		Material = NEON,
+		Material = MARK,
 		Color = HAZARD,
 		Parent = m,
 	})
@@ -754,7 +757,7 @@ function THINGS.sweeper(t, parent)
 		Name = "Bar",
 		Size = Vector3.new(Course.HALF * 2 - 2, bar, bar),
 		CFrame = CFrame.new(0, t.y + TALL.sweeper - bar / 2, -t.d),
-		Material = NEON,
+		Material = MARK,
 		Color = HAZARD,
 		CastShadow = true,
 		Parent = m,
@@ -1028,7 +1031,7 @@ local function spot(t: any, x: number, r: number, parent: Instance)
 		Shape = CYLINDER,
 		Size = Vector3.new(0.1, r * 2, r * 2),
 		CFrame = onThing(t, x, 0.07) * UPRIGHT,
-		Material = NEON,
+		Material = MARK,
 		Color = HAZARD,
 		Parent = parent,
 	})
@@ -1046,7 +1049,7 @@ local function capped(t: any, name: string, tall: number, thick: number, materia
 		Color = color,
 		Parent = parent,
 	})
-	Build.part({ Name = name .. "Top", Size = Vector3.new(w, top, thick + 0.2), CFrame = onThing(t, cx, tall - top / 2), Material = NEON, Color = HAZARD, Parent = parent })
+	Build.part({ Name = name .. "Top", Size = Vector3.new(w, top, thick + 0.2), CFrame = onThing(t, cx, tall - top / 2), Material = MARK, Color = HAZARD, Parent = parent })
 	return p
 end
 
@@ -1077,7 +1080,7 @@ local function trail(t: any, len: number, r: number, parent: Instance)
 			Name = "Trail",
 			Size = Vector3.new(0.6, 0.1, len),
 			CFrame = onThing(t, x, 0.15) * CFrame.new(0, 0, -len / 2),
-			Material = NEON,
+			Material = MARK,
 			Color = HAZARD,
 			Parent = parent,
 		})
@@ -1112,7 +1115,7 @@ function THINGS.log(t, parent)
 	})
 	for _, x in centers(t) do
 		for _, dx in { -3, 3 } do
-			Build.decor({ Name = "Band", Shape = CYLINDER, Size = Vector3.new(1, h + 0.2, h + 0.2), CFrame = onThing(t, x + dx, h / 2), Material = NEON, Color = HAZARD, Parent = parent })
+			Build.decor({ Name = "Band", Shape = CYLINDER, Size = Vector3.new(1, h + 0.2, h + 0.2), CFrame = onThing(t, x + dx, h / 2), Material = MARK, Color = HAZARD, Parent = parent })
 		end
 	end
 end
@@ -1144,7 +1147,7 @@ function THINGS.swinglog(t, parent)
 		CastShadow = true,
 		Parent = parent,
 	})
-	Build.decor({ Name = "LintelMark", Size = Vector3.new(Course.HALF * 2 + 6, 0.5, 4.1), CFrame = CFrame.new(0, top + 0.05, -t.d), Material = NEON, Color = HAZARD, Parent = parent })
+	Build.decor({ Name = "LintelMark", Size = Vector3.new(Course.HALF * 2 + 6, 0.5, 4.1), CFrame = CFrame.new(0, top + 0.05, -t.d), Material = MARK, Color = HAZARD, Parent = parent })
 	local m = Build.model("Swing", parent)
 	m:SetAttribute("Hazard", "swing")
 	m:SetAttribute("Angle", 58)
@@ -1164,7 +1167,7 @@ function THINGS.swinglog(t, parent)
 	local at = CFrame.new(0, top - 13, -t.d) * FACING
 	Build.decor({ Name = "Blade", Shape = CYLINDER, Size = Vector3.new(7, 3.4, 3.4), CFrame = at, Material = M.Wood, Color = Color3.fromRGB(110, 80, 52), CastShadow = true, Parent = m })
 	for _, dx in { -3.4, 3.4 } do -- past the log's ends: equal faces flicker
-		Build.decor({ Name = "Edge", Shape = CYLINDER, Size = Vector3.new(0.4, 3.6, 3.6), CFrame = at * CFrame.new(dx, 0, 0), Material = NEON, Color = HAZARD, Parent = m })
+		Build.decor({ Name = "Edge", Shape = CYLINDER, Size = Vector3.new(0.4, 3.6, 3.6), CFrame = at * CFrame.new(dx, 0, 0), Material = MARK, Color = HAZARD, Parent = m })
 	end
 end
 
@@ -1181,7 +1184,7 @@ function THINGS.boulder(t, parent)
 				Shape = CYLINDER,
 				Size = Vector3.new(0.6, r * 2 + 0.3, r * 2 + 0.3),
 				CFrame = at * CFrame.Angles(0, math.rad(turn), 0),
-				Material = NEON,
+				Material = MARK,
 				Color = HAZARD,
 				Parent = m,
 			})
@@ -1207,7 +1210,7 @@ function THINGS.barrel(t, parent)
 		local m = shuttle("Barrel", at.Position, Vector3.new(x, t.y + r, -t.d), len / 14, 0.9, r, parent)
 		Build.decor({ Name = "Body", Shape = CYLINDER, Size = Vector3.new(5, r * 2, r * 2), CFrame = at, Material = M.Wood, Color = Color3.fromRGB(138, 90, 52), CastShadow = true, Parent = m })
 		for _, dx in { -1.7, 1.7 } do
-			Build.decor({ Name = "Hoop", Shape = CYLINDER, Size = Vector3.new(0.5, r * 2 + 0.2, r * 2 + 0.2), CFrame = at * CFrame.new(dx, 0, 0), Material = NEON, Color = HAZARD, Parent = m })
+			Build.decor({ Name = "Hoop", Shape = CYLINDER, Size = Vector3.new(0.5, r * 2 + 0.2, r * 2 + 0.2), CFrame = at * CFrame.new(dx, 0, 0), Material = MARK, Color = HAZARD, Parent = m })
 		end
 	end
 	trail(t, len, r, parent)
@@ -1218,12 +1221,12 @@ function THINGS.cannon(t, parent)
 	local y, z = t.y + 3, -t.d
 	local m = shuttle("Cannonball", Vector3.new(-27, y, z), Vector3.new(27, y, z), 0.9, 1.7, nil, parent)
 	Build.decor({ Name = "Body", Shape = BALL, Size = Vector3.one * 3, CFrame = CFrame.new(-27, y, z), Material = M.Metal, Color = Color3.fromRGB(34, 34, 38), CastShadow = true, Parent = m })
-	Build.decor({ Name = "Band", Shape = CYLINDER, Size = Vector3.new(0.4, 3.4, 3.4), CFrame = CFrame.new(-27, y, z) * FACING, Material = NEON, Color = HAZARD, Parent = m })
+	Build.decor({ Name = "Band", Shape = CYLINDER, Size = Vector3.new(0.4, 3.4, 3.4), CFrame = CFrame.new(-27, y, z) * FACING, Material = MARK, Color = HAZARD, Parent = m })
 	local wood = Color3.fromRGB(110, 74, 46)
 	Build.decor({ Name = "Stand", Size = Vector3.new(9, 1, 8), CFrame = CFrame.new(-29.5, t.y - 0.5, z), Material = M.WoodPlanks, Color = wood, Parent = parent })
 	Build.decor({ Name = "Carriage", Size = Vector3.new(4, 1.6, 2.6), CFrame = CFrame.new(-30.4, t.y + 1.3, z), Material = M.Wood, Color = wood, Parent = parent })
 	Build.decor({ Name = "Gun", Shape = CYLINDER, Size = Vector3.new(6, 2.4, 2.4), CFrame = CFrame.new(-29.6, y, z), Material = M.Metal, Color = Color3.fromRGB(44, 44, 50), CastShadow = true, Parent = parent })
-	Build.decor({ Name = "Muzzle", Shape = CYLINDER, Size = Vector3.new(0.5, 2.9, 2.9), CFrame = CFrame.new(-26.6, y, z), Material = NEON, Color = HAZARD, Parent = parent })
+	Build.decor({ Name = "Muzzle", Shape = CYLINDER, Size = Vector3.new(0.5, 2.9, 2.9), CFrame = CFrame.new(-26.6, y, z), Material = MARK, Color = HAZARD, Parent = parent })
 	for _, dz in { -1.6, 1.6 } do
 		Build.decor({
 			Name = "Wheel",
@@ -1236,7 +1239,7 @@ function THINGS.cannon(t, parent)
 		})
 	end
 	for x = -15, 15, 6 do
-		Build.decor({ Name = "Mark", Size = Vector3.new(3, 0.1, 0.8), CFrame = onThing(t, x, 0.15), Material = NEON, Color = HAZARD, Parent = parent })
+		Build.decor({ Name = "Mark", Size = Vector3.new(3, 0.1, 0.8), CFrame = onThing(t, x, 0.15), Material = MARK, Color = HAZARD, Parent = parent })
 	end
 end
 
@@ -1329,7 +1332,7 @@ function THINGS.cane(t, parent)
 		Name = "Edge",
 		Size = Vector3.new(Course.HALF * 2 - 2, edge, bar + 0.2),
 		CFrame = CFrame.new(0, y + bar / 2 + edge / 2, -t.d),
-		Material = NEON,
+		Material = MARK,
 		Color = HAZARD,
 		Parent = m,
 	})
@@ -1351,7 +1354,7 @@ function THINGS.caramel(t, parent)
 	})
 	p:SetAttribute("Hazard", "sticky")
 	for _, dz in { 0.4, len - 0.4 } do
-		Build.decor({ Name = "Mark", Size = Vector3.new(w, 0.1, 0.8), CFrame = onThing(t, cx, 0.23) * CFrame.new(0, 0, -dz), Material = NEON, Color = HAZARD, Parent = parent })
+		Build.decor({ Name = "Mark", Size = Vector3.new(w, 0.1, 0.8), CFrame = onThing(t, cx, 0.23) * CFrame.new(0, 0, -dz), Material = MARK, Color = HAZARD, Parent = parent })
 	end
 end
 
@@ -1392,7 +1395,7 @@ function THINGS.pipe(t, parent)
 	Build.part({ Name = "Pipe", Shape = CYLINDER, Size = Vector3.new(w, d, d), CFrame = onThing(t, cx, h), Material = M.Metal, Color = Color3.fromRGB(120, 128, 140), Parent = parent })
 	for _, x in centers(t) do
 		for _, dx in { -3, 3 } do
-			Build.decor({ Name = "Band", Shape = CYLINDER, Size = Vector3.new(1, d + 0.2, d + 0.2), CFrame = onThing(t, x + dx, h), Material = NEON, Color = HAZARD, Parent = parent })
+			Build.decor({ Name = "Band", Shape = CYLINDER, Size = Vector3.new(1, d + 0.2, d + 0.2), CFrame = onThing(t, x + dx, h), Material = MARK, Color = HAZARD, Parent = parent })
 		end
 	end
 	for _, x in { t.x0 + 1.1, t.x1 - 1.1 } do -- inside the pipe's ends: equal faces flicker
@@ -1412,14 +1415,14 @@ function THINGS.laser(t, parent)
 	m:SetAttribute("Phase", if t.x0 < 0 and t.x1 > 0 then 0 else 0.5)
 	for _, x in { t.x0 + 0.4, t.x1 - 0.4 } do
 		Build.decor({ Name = "Post", Size = Vector3.new(0.8, 8.6, 0.8), CFrame = onThing(t, x, 4.3), Material = M.Metal, Color = Color3.fromRGB(40, 42, 52), Parent = m })
-		Build.decor({ Name = "Cap", Size = Vector3.new(1, 0.6, 1), CFrame = onThing(t, x, 8.9), Material = NEON, Color = HAZARD, Parent = m })
+		Build.decor({ Name = "Cap", Size = Vector3.new(1, 0.6, 1), CFrame = onThing(t, x, 8.9), Material = MARK, Color = HAZARD, Parent = m })
 	end
 	for _, h in { 0.9, 2.5, 4.1, 5.7, 7.3 } do
 		Build.decor({ Name = "Beam", Size = Vector3.new(w - 1.6, 0.3, 0.3), CFrame = onThing(t, cx, h), Material = NEON, Color = Color3.fromRGB(255, 28, 28), Parent = m })
 	end
 	-- Where a runner's middle burns: Hazards.luau's touch check adds a body's width around it.
 	Build.decor({ Name = "Zone", Size = Vector3.new(math.max(w - 2.4, 1), 9, 0.6), CFrame = onThing(t, cx, 4.5), Transparency = 1, Parent = m })
-	Build.decor({ Name = "Mark", Size = Vector3.new(w - 0.6, 0.1, 1.2), CFrame = onThing(t, cx, 0.15), Material = NEON, Color = HAZARD, Parent = m })
+	Build.decor({ Name = "Mark", Size = Vector3.new(w - 0.6, 0.1, 1.2), CFrame = onThing(t, cx, 0.15), Material = MARK, Color = HAZARD, Parent = m })
 end
 
 -- Props.
