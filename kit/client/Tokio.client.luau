@@ -16,6 +16,7 @@ local TEXTS = {
 		failed = "Couldn't make a code. Try again.",
 		paired = "Paired with Tokio",
 		expired = "The code expired. Press for a new one.",
+		connected = "Connected to Tokio",
 	},
 	es = {
 		pair = "Vincular con Tokio",
@@ -23,6 +24,7 @@ local TEXTS = {
 		failed = "No se pudo crear un código. Vuelve a intentarlo.",
 		paired = "Vinculado con Tokio",
 		expired = "El código caducó. Pulsa para crear otro.",
+		connected = "Conectado a Tokio",
 	},
 }
 local t = if string.sub(LocalizationService.RobloxLocaleId, 1, 2) == "es" then TEXTS.es else TEXTS.en
@@ -79,6 +81,19 @@ local hintLabel = make("TextLabel", {
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Text = "",
 })
+-- While Tokio is connected: a word in the button's place, at its height.
+local statusLabel = make("TextLabel", {
+	Name = "Status",
+	LayoutOrder = 4,
+	Visible = false,
+	Size = UDim2.fromOffset(0, 36),
+	AutomaticSize = Enum.AutomaticSize.X,
+	BackgroundTransparency = 1,
+	FontFace = Theme.fontMedium,
+	TextSize = 16,
+	TextColor3 = Theme.paper,
+	Text = t.connected,
+})
 local pairButton = make("TextButton", {
 	Name = "Pair",
 	LayoutOrder = 1,
@@ -111,6 +126,7 @@ local panel = make("Frame", {
 	pairButton,
 	codeLabel,
 	hintLabel,
+	statusLabel,
 })
 
 pairButton.MouseEnter:Connect(function()
@@ -161,8 +177,12 @@ pairButton.Activated:Connect(function()
 end)
 
 -- The server reads the code's item: gone means Tokio paired with it. It also says when it expired.
+local linked = false
 local stateRemote = shared:WaitForChild("PairState") :: RemoteEvent
 stateRemote.OnClientEvent:Connect(function(what: any)
+	if linked then
+		return -- the panel stepped aside: Tokio is connected
+	end
 	shown += 1
 	local mine = shown
 	codeLabel.Visible = false
@@ -178,6 +198,30 @@ stateRemote.OnClientEvent:Connect(function(what: any)
 	elseif what == "expired" then
 		hintLabel.Text = t.expired
 		hintLabel.Visible = true
+	end
+end)
+
+-- While Tokio is connected (the server hears from it), the panel steps aside: a word when the link
+-- starts, then nothing on the stream. It comes back, small, once Tokio goes quiet.
+local linkedRemote = shared:WaitForChild("Linked") :: RemoteEvent
+linkedRemote.OnClientEvent:Connect(function(on: any)
+	linked = on == true
+	shown += 1
+	local mine = shown
+	codeLabel.Visible = false
+	hintLabel.Visible = false
+	panel.Visible = true
+	statusLabel.Visible = linked
+	pairButton.Visible = not linked
+	if linked then
+		compact(false)
+		task.delay(4, function()
+			if shown == mine then
+				panel.Visible = false
+			end
+		end)
+	else
+		compact(true)
 	end
 end)
 

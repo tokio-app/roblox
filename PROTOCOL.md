@@ -49,6 +49,14 @@ Sent on a pause and on a profile switch. For that player the kit:
 
 Runs that arrive later with a `gen` below `stopGen` are dropped too, so delivery order doesn't matter. Tokio sends every message, tests included, with its current `gen`, so runs sent after a Resume carry the pause's `gen` and play.
 
+### Hello
+
+```json
+{ "v": 1, "gen": 1764300000000, "hello": true }
+```
+
+Tokio reads the heartbeat (below) only while it's listening: during a LIVE, and for a few minutes after its Games page or a Test asks. When a read finds the player in a game, Tokio says hello: at once if it just found them (they joined, or moved to another of the games), else once a minute went by without any message. So every message tells the kit Tokio is connected: the kit hides the pairing panel from the player while messages come, and shows it again after 150 s without one.
+
 ### Steps
 
 Text fields hold text Tokio already filled (viewer names, gift names, chat). They're required strings, `""` for none; a missing one is `bad_value`. Tokio cuts each to its cap at a code point boundary; the kit cuts again to the same caps and filters every text with `TextService` before showing it, as coming from the target player. A text the filter fails on is shown as nothing.

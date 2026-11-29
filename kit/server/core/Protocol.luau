@@ -159,8 +159,9 @@ function Protocol.parse(raw: any): (Message?, string?)
 				table.insert(message.skipped, why :: string)
 			end
 		end
-	elseif not message.stop then
-		return nil, "no runs and no stop"
+	elseif not message.stop and raw.hello ~= true then
+		-- A hello only says Tokio is there (PROTOCOL.md, "Hello").
+		return nil, "no runs, stop or hello"
 	end
 	return message, nil
 end

@@ -28,6 +28,9 @@ Tokio.VERSION = "0.1.0"
 
 local HEARTBEAT_EVERY = 10
 local HEARTBEAT_EXPIRY = 30
+-- Tokio says hello at least once a minute while it's connected (PROTOCOL.md, "Hello"): after this
+-- long without a message from it, the player sees the pairing panel again.
+local LINK_TTL = 150
 local PLACES_EVERY = 600
 local PLACES_EXPIRY = 3600
 local MAX_LISTED = { models = 100, tools = 100, events = 50 }
@@ -58,6 +61,8 @@ type Session = {
 	writing: boolean,
 	again: boolean,
 	failing: boolean,
+	heard: number, -- os.clock() of Tokio's last message
+	linked: boolean,
 }
 local sessions: { [Player]: Session } = {}
 
@@ -99,6 +104,7 @@ end
 
 local remotes: Instance
 local context: Steps.Context
+local linkedRemote: RemoteEvent
 
 -- The top of the ground under `position` (the way spawns land), nil over a gap.
 Tokio.ground = Steps.ground
@@ -165,6 +171,15 @@ local function dispatch(player: Player, raw: any)
 	end
 end
 
+-- Any message from Tokio means it's connected: the client hides the pairing panel while they come.
+local function heard(session: Session)
+	session.heard = os.clock()
+	if not session.linked then
+		session.linked = true
+		linkedRemote:FireClient(session.player, true)
+	end
+end
+
 local function subscribe(session: Session)
 	local topic = "tokio." .. session.key
 	for attempt = 1, 5 do
@@ -174,9 +189,13 @@ local function subscribe(session: Session)
 		local ok, result = pcall(function()
 			return MessagingService:SubscribeAsync(topic, function(message)
 				if not session.closed then
-					handle(session, Protocol.decode(message.Data, function(s)
+					local parsed, why = Protocol.decode(message.Data, function(s)
 						return HttpService:JSONDecode(s)
-					end))
+					end)
+					if parsed then
+						heard(session)
+					end
+					handle(session, parsed, why)
 				end
 			end)
 		end)
@@ -221,6 +240,8 @@ local function join(player: Player)
 		writing = false,
 		again = false,
 		failing = false,
+		heard = 0,
+		linked = false,
 	}
 	sessions[player] = session
 	task.spawn(heartbeat, session)
@@ -308,6 +329,7 @@ function Tokio.start()
 		message = remote("RemoteEvent", "Message"),
 		push = remote("RemoteEvent", "Push"),
 	}
+	linkedRemote = remote("RemoteEvent", "Linked")
 	Pairing.start(remotes)
 	Dev.start(remotes, { events = events, eventOrder = eventOrder, dispatch = dispatch })
 
@@ -321,6 +343,10 @@ function Tokio.start()
 		while true do
 			task.wait(HEARTBEAT_EVERY)
 			for _, session in sessions do
+				if session.linked and os.clock() - session.heard > LINK_TTL then
+					session.linked = false
+					linkedRemote:FireClient(session.player, false)
+				end
 				task.spawn(heartbeat, session)
 			end
 		end

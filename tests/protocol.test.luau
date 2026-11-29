@@ -42,6 +42,10 @@ test("a stop message parses", function()
 	eq(Protocol.parse({ v = 1, gen = 5, stop = true }), { gen = 5, stop = true, runs = {}, skipped = {} })
 end)
 
+test("a hello parses, with nothing to play", function()
+	eq(Protocol.parse({ v = 1, gen = 5, hello = true }), { gen = 5, stop = false, runs = {}, skipped = {} })
+end)
+
 test("messages of another version, without gen or without runs are ignored", function()
 	eq(Protocol.parse(msg({}, { v = 2 })), nil)
 	eq(Protocol.parse({ v = "1", gen = 1, stop = true }), nil)
