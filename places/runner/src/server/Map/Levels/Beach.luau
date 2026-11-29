@@ -122,7 +122,7 @@ return {
 			end
 		end
 		for _ = 1, 10 do
-			B.propAt("rock", side() * rng:NextNumber(30, 260), sea - 0.5, rng:NextNumber(d0 + SHORE, d1), rng:NextNumber(1.2, 2.6), ctx.parent)
+			B.propAt("rock", side() * rng:NextNumber(30, 260), sea - 1.5, rng:NextNumber(d0 + SHORE, d1), rng:NextNumber(1.2, 2.6), ctx.parent)
 		end
 		-- Palms on the beach.
 		for _ = 1, 12 do

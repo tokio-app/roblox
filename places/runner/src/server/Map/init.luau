@@ -232,6 +232,7 @@ function Map.build(): Model
 	for _, s in course.spans do
 		Build.carve(s, if s.piece.kind == "gap" then 0.5 else 7)
 	end
+	local props = Build.placeProps() -- the land is done
 
 	local gapAt: { [number]: boolean } = {}
 	for _, s in course.spans do
@@ -297,7 +298,6 @@ function Map.build(): Model
 	end
 	gate(course.finish, "Finish", track, gates, true)
 
-	track.Parent = workspace
 	-- The hazard marks are plain yellow (Build.MARK), but in a level at night (its air's clock
 	-- before 6 or after 18) plain yellow goes dark against the sky: there they glow.
 	for _, p in track:GetDescendants() do
@@ -310,7 +310,8 @@ function Map.build(): Model
 		end
 	end
 
-	print(`[Runner] map built in {math.floor((os.clock() - started) * 1000)} ms`)
+	track.Parent = workspace
+	print(`[Runner] map built in {math.floor((os.clock() - started) * 1000)} ms, {props} props`)
 	return track
 end
 

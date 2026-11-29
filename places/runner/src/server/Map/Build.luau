@@ -66,6 +66,7 @@ function Build.along(x: number, d0: number, y0: number, d1: number, y1: number):
 end
 
 -- Terrain along a stretch of the run, `x0` to `x1`, from `bottom` to `top` studs off its line.
+-- Terrain draws its surface about 2 studs over a voxel's filled share, so `top` shows that much higher.
 function Build.fill(d0: number, y0: number, d1: number, y1: number, x0: number, x1: number, bottom: number, top: number, material: Enum.Material)
 	local cf, len = Build.along((x0 + x1) / 2, d0, y0, d1, y1)
 	terrain:FillBlock(cf * CFrame.new(0, (bottom + top) / 2, 0), Vector3.new(x1 - x0, top - bottom, len + 2), material)
@@ -126,31 +127,10 @@ function Build.mountain(x: number, y: number, d: number, r: number, body: Enum.M
 	Build.cone(x - math.cos(a) * r * 0.5, y, d + math.sin(a) * r * 0.5, r * 0.6, r * 0.62, lean * 0.5, body, cap, 0.72)
 end
 
--- The terrain's height at (x, d), read from its voxels: a raycast misses terrain written in the
--- same frame. Nil over nothing or water. Terrain draws its surface about 2 studs over a
--- voxel's filled share, so every fill's `top` lands that much higher on screen.
-function Build.groundY(x: number, d: number): number?
-	-- The voxel column holding the point: a zero-width region on a grid line reads no cells.
-	local x0, z0 = math.floor(x / 4) * 4, math.floor(-d / 4) * 4
-	local region = Region3.new(Vector3.new(x0, -400, z0), Vector3.new(x0 + 4, 400, z0 + 4))
-	local materials, occupancy = terrain:ReadVoxels(region, 4)
-	local bottom = region.CFrame.Position.Y - region.Size.Y / 2
-	for i = occupancy.Size.Y, 1, -1 do
-		local o, m = occupancy[1][i][1], materials[1][i][1]
-		if o > 0 and m ~= Enum.Material.Air then
-			return if m == Enum.Material.Water then nil else bottom + (i - 1 + o) * 4 + 2
-		end
-	end
-	return nil
-end
-
 -- Each lane center inside an X range.
 local function lanesIn(x0: number, x1: number): { number }
 	local list = {}
 	for _, x in Course.LANES do
--- The hazard mark's yellow is plain: in Neon it bloomed into a glow that was too much (the user's call).
-local MARK = Enum.Material.SmoothPlastic
-Build.MARK = MARK -- Map.build lights them up in a level at night
 		if x > x0 and x < x1 then
 			table.insert(list, x)
 		end
@@ -168,6 +148,9 @@ end
 Build.HAZARD = Color3.fromRGB(255, 196, 28)
 local HAZARD = Build.HAZARD
 local NEON = Enum.Material.Neon
+-- The hazard mark's yellow is plain: in Neon it bloomed into a glow that was too much (the user's call).
+local MARK = Enum.Material.SmoothPlastic
+Build.MARK = MARK -- Map.build lights them up in a level at night
 
 -- A strip along a floor solid, `x` across it and `lift` over its top.
 local function strip(s: any, x: number, width: number, lift: number, color: Color3, material: Enum.Material, parent: Instance, name: string)
@@ -988,12 +971,43 @@ function Build.fence(x: number, span: any, parent: Instance)
 	end
 end
 
--- A prop at (x, d) on whatever ground is there; skipped over nothing or under the track's height.
+local waiting: { any } = {}
+
+-- A prop at (x, d) on whatever ground is there once the land is done (Build.placeProps).
 function Build.prop(kind: string, x: number, d: number, s: number, parent: Instance, minY: number?)
-	local y = Build.groundY(x, d)
-	if y and (not minY or y >= minY) then
-		PROPS[kind](x, y, d, s, parent)
+	table.insert(waiting, { kind = kind, x = x, d = d, s = s, parent = parent, minY = minY })
+end
+
+-- Puts the waiting props on the land once all of it is written: terrain written after a prop
+-- (a creek, the course's carving) would leave it in the air. Each stands on the lowest ground
+-- under its foot, a stud into it, so neither a slope nor the coarser terrain drawn far off shows
+-- a gap under it. One is skipped over water or nothing, across a drop (a bank's edge), or on
+-- ground under its `minY` (the track's height). It waits a frame first: a raycast misses terrain
+-- written in the same frame.
+function Build.placeProps(): number
+	task.wait()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { terrain }
+	local placed = 0
+	for _, p in waiting do
+		local r = 2 * p.s
+		local low, high, ok = math.huge, -math.huge, true
+		for _, o in { Vector2.zero, Vector2.new(r, 0), Vector2.new(-r, 0), Vector2.new(0, r), Vector2.new(0, -r) } do
+			local hit = workspace:Raycast(Vector3.new(p.x + o.X, 1000, -p.d + o.Y), Vector3.new(0, -2000, 0), params)
+			if not hit or hit.Material == Enum.Material.Water then
+				ok = false
+				break
+			end
+			low, high = math.min(low, hit.Position.Y), math.max(high, hit.Position.Y)
+		end
+		if ok and high - low < 6 * p.s and (not p.minY or low >= p.minY) then
+			PROPS[p.kind](p.x, low - 1, p.d, p.s, p.parent)
+			placed += 1
+		end
 	end
+	table.clear(waiting)
+	return placed
 end
 
 -- A prop at a given height, for floating things.

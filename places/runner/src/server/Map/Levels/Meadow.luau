@@ -24,7 +24,7 @@ return {
 		local function side(): number
 			return if rng:NextNumber() < 0.5 then -1 else 1
 		end
-		-- The land, drawn a stud over the path (Build.groundY), and behind the start.
+		-- The land, drawn a stud over the path (Build.fill), and behind the start.
 		for _, s in ctx.spans do
 			B.fill(s.d0, s.y0, s.d1, s.y1, -WIDE, WIDE, -30, -1, M.Grass)
 		end
