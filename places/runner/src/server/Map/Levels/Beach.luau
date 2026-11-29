@@ -60,14 +60,16 @@ return {
 				continue
 			end
 			local n = math.max(1, math.floor((s.d1 - s.d0) / 14))
+			-- Up into what they hold: a dock's thick slab, or a bridge's thin deck (Build.solid).
+			local top = if s.piece.width then 0.9 else 5
 			for i = 0, n do
 				local d = s.d0 + 1 + (s.d1 - s.d0 - 2) * i / n
 				for _, x in if d > d0 + SHORE + 6 then { s.x0 + 0.8, s.x1 - 0.8 } else {} do
 					B.decor({
 						Name = "Piling",
 						Shape = Enum.PartType.Cylinder,
-						Size = Vector3.new(18, 1.6, 1.6),
-						CFrame = CFrame.new(x, y(d) - 14, -d) * CFrame.Angles(0, 0, math.rad(90)),
+						Size = Vector3.new(23 - top, 1.6, 1.6),
+						CFrame = CFrame.new(x, y(d) - (23 + top) / 2, -d) * CFrame.Angles(0, 0, math.rad(90)),
 						Material = M.Wood,
 						Color = wood,
 						Parent = ctx.parent,
@@ -75,12 +77,14 @@ return {
 				end
 			end
 			if s.piece.width then
-				for _, x in { s.x0 - 0.3, s.x1 + 0.3 } do
-					local cf, len = B.along(x, s.d0, s.y0 + 2.4, s.d1, s.y1 + 2.4)
+				-- Rope tied between the bridge's own corner posts (Build.solid's), and a post like them
+				-- at its middle.
+				local mid = (s.d0 + s.d1) / 2
+				for _, side in { -1, 1 } do
+					local x = (s.x0 + s.x1) / 2 + side * ((s.x1 - s.x0) / 2 - 0.5)
+					local cf, len = B.along(x, s.d0 + 0.4, s.y0 + 1.9, s.d1 - 0.4, s.y1 + 1.9)
 					B.decor({ Name = "Rope", Size = Vector3.new(0.3, 0.3, len), CFrame = cf, Material = M.Fabric, Color = Color3.fromRGB(214, 194, 150), Parent = ctx.parent })
-					for _, d in { s.d0 + 0.5, (s.d0 + s.d1) / 2, s.d1 - 0.5 } do
-						B.decor({ Name = "Post", Size = Vector3.new(0.6, 3.4, 0.6), CFrame = CFrame.new(x, y(d) + 1.2, -d), Material = M.Wood, Color = wood, Parent = ctx.parent })
-					end
+					B.decor({ Name = "Post", Size = Vector3.new(0.7, 3.6, 0.7), CFrame = CFrame.new(x, y(mid) + 0.4, -mid), Material = M.Wood, Color = Color3.fromRGB(92, 64, 42), Parent = ctx.parent })
 				end
 			end
 		end
