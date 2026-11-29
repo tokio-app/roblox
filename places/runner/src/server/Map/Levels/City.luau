@@ -95,16 +95,16 @@ return {
 				-- Clear of the lips, under which the course's own stripes sit.
 				local cf, len = B.along(cx, s.d0 + 1.5, s.y0, s.d1 - 1.5, s.y1)
 				B.decor({ Name = "Belt", Size = Vector3.new(s.x1 - s.x0 - 0.2, 0.3, len), CFrame = cf * CFrame.new(0, 0.09, 0), Material = M.DiamondPlate, Color = Color3.fromRGB(44, 44, 54), Parent = ctx.parent })
-				local dir = math.sign(drift)
+				-- Chevrons the way it carries you, their bars meeting square at the tip (the signs' too).
+				local dir, k, w, bar = math.sign(drift), math.sqrt(0.5), 0.5, 2.26
 				for d = s.d0 + 6, s.d1 - 6, 12 do
 					for _, x in C.LANES do
-						local tip = Vector3.new(x + dir, s.y0 + 0.29, -d)
-						for _, dz in { -1.6, 1.6 } do
-							local tail = Vector3.new(x - dir, s.y0 + 0.29, -d + dz)
+						for _, dz in { -1, 1 } do
+							local at = Vector3.new(x, s.y0 + 0.29, -d + dz * k * (bar - w) / 2)
 							B.decor({
 								Name = "Arrow",
-								Size = Vector3.new(0.5, 0.1, (tip - tail).Magnitude),
-								CFrame = CFrame.lookAt((tip + tail) / 2, tip),
+								Size = Vector3.new(w, 0.1, bar),
+								CFrame = CFrame.lookAt(at, at + Vector3.new(dir, 0, -dz)),
 								Material = Enum.Material.Neon,
 								Color = CYAN,
 								Parent = ctx.parent,
@@ -160,18 +160,21 @@ return {
 				end
 				local board = CFrame.new(0, h, -d)
 				B.decor({ Name = "Board", Size = Vector3.new(C.HALF * 2 + 6, 5, 0.6), CFrame = board, Material = M.SmoothPlastic, Color = Color3.fromRGB(16, 16, 22), Parent = ctx.parent })
-				local dir = math.sign(drift)
+				-- The head's bars meet square at the tip (their outer edges end there) and the shaft
+				-- ends inside them, so nothing crosses or sticks out; all of it well inside the board.
+				local dir, w, bar, tip, k = math.sign(drift), 0.6, 2.6, 6.5, math.sqrt(0.5)
 				for _, dy in { -1, 1 } do
 					B.decor({
 						Name = "Arrow",
-						Size = Vector3.new(6, 0.6, 0.7),
-						CFrame = board * CFrame.new(dir * 2.6, dy * 1, 0) * CFrame.Angles(0, 0, dy * dir * math.rad(-30)),
+						Size = Vector3.new(bar, w, 0.7),
+						CFrame = board * CFrame.new(dir * (tip - k * (w + bar) / 2), dy * k * (bar - w) / 2, 0) * CFrame.Angles(0, 0, -dy * dir * math.pi / 4),
 						Material = Enum.Material.Neon,
 						Color = CYAN,
 						Parent = ctx.parent,
 					})
 				end
-				B.decor({ Name = "Arrow", Size = Vector3.new(14, 0.6, 0.7), CFrame = board * CFrame.new(-dir * 2, 0, 0), Material = Enum.Material.Neon, Color = CYAN, Parent = ctx.parent })
+				local shaft = 2 * tip - w -- from the tail to a bar's width short of the tip
+				B.decor({ Name = "Arrow", Size = Vector3.new(shaft, w, 0.7), CFrame = board * CFrame.new(dir * (shaft / 2 - tip), 0, 0), Material = Enum.Material.Neon, Color = CYAN, Parent = ctx.parent })
 			end
 		end
 	end,
