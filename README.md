@@ -97,6 +97,7 @@ A build has no map saved in it: the runner builds its map when a server starts. 
   | Runner (dev) | `10779578379` | `123909966703038` |
 
   Tokio's `ROBLOX_PLACE_IDS` and the relay's `ROBLOX_UNIVERSE_ID` hold the same numbers.
+- **The game page** (live experience): the icon and pictures are in `places/runner/store/`, taken in a playtest with the screen panels hidden (16:9 at 1920×1080, the icon 512×512). They are the community's Image assets: icon `83413098603754`; pictures, in page order, `74417636968895` (meadow), `137204682635755` (jungle), `74306333712874` (beach), `139596295381980` (candy), `80964313910930` (city), `81786516636277` (sky). The description is set in English and Spanish, with Roblox's automatic translation off.
 - **Three community API keys** (Creator Dashboard → Open Cloud → API Keys, owned by the community):
   - the prod relay's: `universe-messaging-service:publish` and `memory-store.sorted-map:read` and `:write`, on the prod universe only
   - the dev relay's: the same, on the dev universe only
