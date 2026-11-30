@@ -2,7 +2,7 @@
 
 ## Project
 
-Tokio's own Roblox games, and the kit they share. Tokio, the desktop app at `../tokio`, drives them: LIVE events from TikTok, Twitch, YouTube and Kick become game actions, which reach the games through Tokio's relay (`../tokio-api`) and Roblox's Open Cloud. All the games are places of one universe, "Tokio", with a dev copy. The first is a runner. Repository `tokio-app/roblox`, MIT.
+Tokio's own Roblox games, and the kit they share. Tokio, the desktop app at `../tokio`, drives them: LIVE events from TikTok, Twitch, YouTube and Kick become game actions, which reach the games through Tokio's relay (`../tokio-api`) and Roblox's Open Cloud. All the games are places of one universe, "Runner" (its start place, the first game), with a dev copy, "Runner (dev)". Roblox names an experience after its start place, so a later game that players should find by name needs an experience of its own. The first is a runner. Repository `tokio-app/roblox`, MIT.
 
 `PROTOCOL.md` is the contract with Tokio and the relay. Read it before touching the kit, and change it only together with both.
 

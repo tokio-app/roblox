@@ -89,12 +89,12 @@ A build has no map saved in it: the runner builds its map when a server starts. 
 ## Roblox setup
 
 - **A community** owns the games, so keys and ownership don't hang on one person's account: **Tokio App**.
-- **Two universes** in it, "Tokio" and its dev copy, each with the runner as its start place (later games become more places in them). Create each by publishing the place from Studio to the community once. Turn on free private servers.
+- **Two universes** in it, "Runner" and its dev copy "Runner (dev)", each with the runner as its start place (later games become more places in them). Create each by publishing the place from Studio to the community once. Turn on free private servers.
 
   | | Universe | Runner's place |
   |---|---|---|
-  | Tokio | `10779578237` | `130955043634714` |
-  | Tokio (dev) | `10779578379` | `123909966703038` |
+  | Runner | `10779578237` | `130955043634714` |
+  | Runner (dev) | `10779578379` | `123909966703038` |
 
   Tokio's `ROBLOX_PLACE_IDS` and the relay's `ROBLOX_UNIVERSE_ID` hold the same numbers.
 - **Three community API keys** (Creator Dashboard → Open Cloud → API Keys, owned by the community):
